@@ -1,0 +1,2233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Acquirer Identification Engine | William Blair</title>
+<script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+<style>
+/* ============================================================
+   DESIGN TOKENS — William Blair palette
+   ============================================================ */
+:root {
+  --navy: #002C5F;
+  --navy-hover: #001E42;
+  --gold: #B8935A;
+  --gold-light: rgba(184, 147, 90, 0.12);
+  --bg: #FAFAF8;
+  --card: #FFFFFF;
+  --text-primary: #0A1628;
+  --text-secondary: #5A6478;
+  --border: #E8EAED;
+  --success: #1B7B47;
+  --success-light: rgba(27, 123, 71, 0.08);
+  --warning: #B8500F;
+  --warning-light: rgba(184, 80, 15, 0.08);
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 100px;
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.04), 0 4px 12px rgba(0,0,0,0.04);
+  --shadow-md: 0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.06);
+  --shadow-lg: 0 1px 3px rgba(0,0,0,0.06), 0 16px 40px rgba(0,0,0,0.08);
+  --shadow-hover: 0 1px 3px rgba(0,0,0,0.06), 0 12px 32px rgba(0,0,0,0.10);
+  --font: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', 'Segoe UI', sans-serif;
+  --transition: 300ms ease-out;
+}
+
+/* ============================================================
+   RESET & BASE
+   ============================================================ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 16px; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text-primary);
+  line-height: 1.6;
+  min-height: 100vh;
+  position: relative;
+}
+/* subtle radial gradient on bg */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(ellipse at 30% 20%, rgba(0,44,95,0.03) 0%, transparent 60%),
+              radial-gradient(ellipse at 80% 80%, rgba(184,147,90,0.02) 0%, transparent 50%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ============================================================
+   TYPOGRAPHY
+   ============================================================ */
+h1, h2, h3, h4 { font-weight: 600; line-height: 1.2; letter-spacing: -0.01em; }
+h1 { font-size: 2.25rem; }
+h2 { font-size: 1.5rem; }
+h3 { font-size: 1.125rem; }
+.text-sm { font-size: 0.875rem; }
+.text-xs { font-size: 0.75rem; }
+.text-secondary { color: var(--text-secondary); }
+.tabular { font-variant-numeric: tabular-nums; }
+.mono { font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace; font-size: 0.8125rem; }
+
+/* ============================================================
+   LAYOUT
+   ============================================================ */
+.container { max-width: 1120px; margin: 0 auto; padding: 0 24px; position: relative; z-index: 1; }
+
+/* ============================================================
+   FROSTED HEADER
+   ============================================================ */
+.header {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(250,250,248,0.72);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border-bottom: 1px solid var(--border);
+  padding: 16px 0;
+}
+.header-inner {
+  display: flex; align-items: center; justify-content: space-between;
+}
+.wordmark {
+  font-size: 0.8125rem; font-weight: 700; color: var(--navy);
+  letter-spacing: 0.08em; text-transform: uppercase;
+}
+.header-title {
+  font-size: 1rem; font-weight: 500; color: var(--text-secondary);
+}
+
+/* ============================================================
+   HERO
+   ============================================================ */
+.hero {
+  padding: 80px 0 48px;
+  text-align: center;
+}
+.hero h1 {
+  font-size: 2.75rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--navy);
+  margin-bottom: 12px;
+}
+.hero .subtitle {
+  font-size: 1.125rem;
+  color: var(--text-secondary);
+  max-width: 540px;
+  margin: 0 auto;
+  line-height: 1.7;
+}
+@media (max-width: 768px) {
+  .hero { padding: 48px 0 32px; }
+  .hero h1 { font-size: 1.75rem; }
+  .hero .subtitle { font-size: 1rem; }
+}
+
+/* ============================================================
+   CARDS
+   ============================================================ */
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: 32px;
+  margin-bottom: 24px;
+  transition: box-shadow var(--transition), transform var(--transition);
+}
+.card:hover { box-shadow: var(--shadow-md); }
+.card-label {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-secondary);
+  margin-bottom: 16px;
+}
+
+/* ============================================================
+   FORM ELEMENTS
+   ============================================================ */
+.input-group { margin-bottom: 20px; }
+.input-group label {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+}
+input[type="text"], input[type="password"], select {
+  width: 100%;
+  padding: 10px 14px;
+  font-size: 0.9375rem;
+  font-family: var(--font);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  color: var(--text-primary);
+  transition: border-color var(--transition), box-shadow var(--transition);
+  outline: none;
+}
+input:focus, select:focus {
+  border-color: var(--navy);
+  box-shadow: 0 0 0 3px rgba(0,44,95,0.08);
+}
+input[type="password"] { font-family: var(--font); letter-spacing: 0.05em; }
+
+/* Drop zone */
+.drop-zone {
+  border: 2px dashed var(--border);
+  border-radius: var(--radius-md);
+  padding: 40px 24px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color var(--transition), background var(--transition);
+}
+.drop-zone:hover, .drop-zone.dragover {
+  border-color: var(--navy);
+  background: rgba(0,44,95,0.02);
+}
+.drop-zone.has-file {
+  border-color: var(--success);
+  background: var(--success-light);
+}
+.drop-zone-icon { font-size: 1.5rem; margin-bottom: 8px; color: var(--text-secondary); }
+.drop-zone-text { font-size: 0.875rem; color: var(--text-secondary); }
+.drop-zone-text strong { color: var(--navy); }
+.drop-zone input[type="file"] { display: none; }
+
+/* Range slider */
+.range-container { position: relative; }
+.range-value {
+  display: inline-block;
+  font-size: 1.5rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--navy);
+  margin-bottom: 8px;
+}
+input[type="range"] {
+  -webkit-appearance: none;
+  width: 100%;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--border);
+  outline: none;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 20px; height: 20px;
+  border-radius: 50%;
+  background: var(--navy);
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(0,44,95,0.25);
+}
+input[type="range"]::-moz-range-thumb {
+  width: 20px; height: 20px;
+  border-radius: 50%; border: none;
+  background: var(--navy);
+  cursor: pointer;
+}
+
+/* Pills */
+.pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.pill {
+  padding: 6px 16px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--card);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all var(--transition);
+}
+.pill:hover { border-color: var(--navy); color: var(--navy); }
+.pill.active {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: #fff;
+}
+
+/* ============================================================
+   BUTTONS
+   ============================================================ */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 12px 32px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  font-family: var(--font);
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all var(--transition);
+  text-decoration: none;
+}
+.btn:active { transform: scale(0.98); }
+.btn-primary {
+  background: var(--navy);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(0,44,95,0.2);
+}
+.btn-primary:hover { background: var(--navy-hover); box-shadow: 0 4px 12px rgba(0,44,95,0.3); }
+.btn-primary:disabled {
+  opacity: 0.4; cursor: not-allowed;
+  box-shadow: none;
+}
+.btn-secondary {
+  background: transparent;
+  color: var(--navy);
+  border: 1px solid var(--border);
+}
+.btn-secondary:hover { border-color: var(--navy); background: rgba(0,44,95,0.02); }
+.btn-full { width: 100%; }
+.btn-sm { padding: 8px 16px; font-size: 0.8125rem; }
+
+/* ============================================================
+   SETUP GRID
+   ============================================================ */
+.setup-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  margin-bottom: 24px;
+}
+@media (max-width: 768px) {
+  .setup-grid { grid-template-columns: 1fr; }
+  .header-inner { flex-wrap: wrap; gap: 8px; }
+  .header-title { font-size: 0.8125rem; }
+  .pills { gap: 6px; }
+  .pill { padding: 5px 12px; font-size: 0.75rem; }
+  .range-value { font-size: 1.25rem; }
+  .chat-input { font-size: 0.875rem; padding: 8px 14px; }
+  .card { padding: 20px; }
+}
+@media (max-width: 420px) {
+  .container { padding: 0 16px; }
+  .acquirer-card-stat-row { gap: 12px; flex-wrap: wrap; }
+  .acquirer-card-header { padding: 16px 16px 12px; }
+  .acquirer-card-body { padding: 0 16px 16px; }
+  .acquirer-card-footer { padding: 10px 16px; }
+  .modal { margin: 16px 0; }
+  .modal-header, .modal-body, .modal-footer { padding-left: 20px; padding-right: 20px; }
+}
+
+/* ============================================================
+   TARGET PROFILE
+   ============================================================ */
+.profile-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+@media (max-width: 768px) { .profile-grid { grid-template-columns: 1fr; } }
+
+/* ============================================================
+   CTA SECTION
+   ============================================================ */
+.cta-section {
+  text-align: center;
+  margin-bottom: 48px;
+}
+.cta-section .btn { min-width: 280px; padding: 14px 40px; font-size: 1rem; }
+@media (max-width: 768px) { .cta-section .btn { width: 100%; } }
+
+/* ============================================================
+   ERROR STATE
+   ============================================================ */
+.error-banner {
+  background: var(--warning-light);
+  border: 1px solid rgba(184,80,15,0.2);
+  border-radius: var(--radius-md);
+  padding: 16px 20px;
+  margin-bottom: 24px;
+  display: none;
+}
+.error-banner.visible { display: flex; align-items: flex-start; gap: 12px; }
+.error-icon { color: var(--warning); font-size: 1.25rem; flex-shrink: 0; margin-top: 1px; }
+.error-text { font-size: 0.875rem; color: var(--warning); }
+.error-text strong { display: block; margin-bottom: 4px; }
+
+/* ============================================================
+   RESULTS
+   ============================================================ */
+#results-section { display: none; margin-bottom: 120px; }
+.results-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 32px; flex-wrap: wrap; gap: 16px;
+}
+.results-header h2 { color: var(--navy); }
+.results-meta { font-size: 0.8125rem; color: var(--text-secondary); }
+
+/* Acquirer cards grid */
+.acquirer-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  margin-bottom: 32px;
+}
+@media (max-width: 900px) { .acquirer-grid { grid-template-columns: 1fr; } }
+
+/* Acquirer card */
+.acquirer-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  transition: box-shadow var(--transition), transform var(--transition);
+  cursor: pointer;
+}
+.acquirer-card:hover {
+  box-shadow: var(--shadow-hover);
+  transform: translateY(-2px);
+}
+.acquirer-card-header {
+  padding: 24px 24px 16px;
+  display: flex; justify-content: space-between; align-items: flex-start;
+}
+.acquirer-rank {
+  font-size: 0.6875rem; font-weight: 600; color: var(--text-secondary);
+  text-transform: uppercase; letter-spacing: 0.06em;
+  margin-bottom: 4px;
+}
+.acquirer-name {
+  font-size: 1.25rem; font-weight: 700; color: var(--text-primary);
+  line-height: 1.3;
+}
+.acquirer-type-badge {
+  font-size: 0.6875rem; font-weight: 500; color: var(--text-secondary);
+  margin-top: 4px;
+}
+
+/* Conviction badges */
+.conviction-badge {
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.conviction-high {
+  background: var(--gold-light);
+  color: var(--gold);
+  border: 1px solid rgba(184,147,90,0.25);
+}
+.conviction-medium {
+  background: rgba(0,44,95,0.06);
+  color: var(--navy);
+  border: 1px solid rgba(0,44,95,0.15);
+}
+.conviction-low {
+  background: rgba(90,100,120,0.06);
+  color: var(--text-secondary);
+  border: 1px solid rgba(90,100,120,0.15);
+}
+
+.acquirer-card-body { padding: 0 24px 20px; }
+.acquirer-card-stat-row {
+  display: flex; gap: 24px; margin-bottom: 12px;
+}
+.acquirer-stat {
+  font-size: 0.75rem; color: var(--text-secondary);
+}
+.acquirer-stat strong {
+  display: block;
+  font-size: 1rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+.acquirer-thesis {
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+  line-height: 1.6;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.acquirer-card-footer {
+  padding: 12px 24px;
+  border-top: 1px solid var(--border);
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+}
+.tx-pill {
+  font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+  font-size: 0.625rem;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: rgba(0,44,95,0.04);
+  color: var(--text-secondary);
+  border: 1px solid var(--border);
+}
+
+/* Skeleton loading */
+.skeleton {
+  position: relative; overflow: hidden;
+  background: rgba(0,44,95,0.03);
+  border-radius: var(--radius-sm);
+}
+.skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.6), transparent);
+  animation: shimmer 1.8s infinite;
+}
+@keyframes shimmer { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+.skeleton-line { height: 14px; margin-bottom: 10px; }
+.skeleton-line.w60 { width: 60%; }
+.skeleton-line.w80 { width: 80%; }
+.skeleton-line.w40 { width: 40%; }
+.skeleton-title { height: 22px; width: 70%; margin-bottom: 16px; }
+.skeleton-badge { height: 24px; width: 60px; border-radius: var(--radius-pill); }
+
+/* ============================================================
+   EXPANDED RATIONALE MODAL
+   ============================================================ */
+.modal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(10,22,40,0.4);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  z-index: 200;
+  display: none;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 40px 24px;
+  overflow-y: auto;
+}
+.modal-overlay.visible { display: flex; }
+.modal {
+  background: var(--card);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  max-width: 720px;
+  width: 100%;
+  position: relative;
+  margin: 40px 0;
+}
+.modal-close {
+  position: absolute; top: 16px; right: 16px;
+  width: 32px; height: 32px;
+  border: none; background: rgba(0,0,0,0.04);
+  border-radius: 50%; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.125rem; color: var(--text-secondary);
+  transition: all var(--transition);
+}
+.modal-close:hover { background: rgba(0,0,0,0.08); }
+.modal-header {
+  padding: 32px 32px 20px;
+  border-bottom: 1px solid var(--border);
+}
+.modal-header .acquirer-rank { margin-bottom: 4px; }
+.modal-header-top {
+  display: flex; justify-content: space-between; align-items: flex-start; gap: 16px;
+}
+.modal-header h2 { font-size: 1.5rem; margin-bottom: 4px; }
+.modal-body { padding: 28px 32px 32px; }
+.rationale-section { margin-bottom: 28px; }
+.rationale-section:last-child { margin-bottom: 0; }
+.rationale-label {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--navy);
+  margin-bottom: 8px;
+}
+.rationale-text {
+  font-size: 0.9375rem;
+  color: var(--text-primary);
+  line-height: 1.7;
+}
+.rationale-bullets {
+  list-style: none; padding: 0;
+}
+.rationale-bullets li {
+  font-size: 0.9375rem;
+  color: var(--text-primary);
+  line-height: 1.7;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(0,0,0,0.03);
+  position: relative;
+  padding-left: 16px;
+}
+.rationale-bullets li::before {
+  content: '';
+  position: absolute; left: 0; top: 16px;
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  background: var(--navy);
+}
+.risk-bullets li::before { background: var(--warning); }
+
+/* Conviction box */
+.conviction-box {
+  padding: 16px 20px;
+  border-radius: var(--radius-md);
+  display: flex; align-items: flex-start; gap: 12px;
+}
+.conviction-box.high { background: var(--gold-light); border: 1px solid rgba(184,147,90,0.2); }
+.conviction-box.medium { background: rgba(0,44,95,0.04); border: 1px solid rgba(0,44,95,0.1); }
+.conviction-box.low { background: rgba(90,100,120,0.04); border: 1px solid rgba(90,100,120,0.1); }
+
+.modal-footer {
+  padding: 16px 32px;
+  border-top: 1px solid var(--border);
+  display: flex; justify-content: flex-end; gap: 12px;
+}
+
+/* ============================================================
+   SCORING PANEL (expandable)
+   ============================================================ */
+.scoring-panel { margin-bottom: 32px; }
+.scoring-toggle {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: 0.875rem; font-weight: 500; color: var(--navy);
+  cursor: pointer; background: none; border: none; font-family: var(--font);
+  padding: 8px 0;
+  transition: opacity var(--transition);
+}
+.scoring-toggle:hover { opacity: 0.7; }
+.scoring-toggle .arrow { transition: transform var(--transition); font-size: 0.75rem; }
+.scoring-toggle.open .arrow { transform: rotate(90deg); }
+.scoring-table-wrap {
+  display: none;
+  margin-top: 16px;
+  overflow-x: auto;
+}
+.scoring-table-wrap.visible { display: block; }
+.scoring-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+}
+.scoring-table th {
+  text-align: left;
+  font-weight: 600;
+  color: var(--text-secondary);
+  font-size: 0.6875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 10px 12px;
+  border-bottom: 2px solid var(--border);
+  white-space: nowrap;
+}
+.scoring-table td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+.scoring-table tr:hover td { background: rgba(0,44,95,0.015); }
+.scoring-table .highlight td { background: rgba(184,147,90,0.06); font-weight: 500; }
+.score-bar {
+  display: inline-block;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--navy);
+  vertical-align: middle;
+  margin-left: 6px;
+}
+
+/* ============================================================
+   CHAT
+   ============================================================ */
+.chat-container {
+  position: fixed; bottom: 0; left: 0; right: 0;
+  z-index: 50;
+  background: rgba(250,250,248,0.85);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border-top: 1px solid var(--border);
+  padding: 16px 0;
+  display: none;
+}
+.chat-container.visible { display: block; }
+.chat-inner { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+.chat-thread {
+  max-height: 240px; overflow-y: auto;
+  margin-bottom: 12px;
+  display: none;
+}
+.chat-thread.has-messages { display: block; }
+.chat-msg {
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  margin-bottom: 8px;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  max-width: 90%;
+}
+.chat-msg.user {
+  background: var(--navy);
+  color: #fff;
+  margin-left: auto;
+}
+.chat-msg.assistant {
+  background: var(--card);
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+}
+.chat-input-row { display: flex; gap: 10px; }
+.chat-input {
+  flex: 1;
+  padding: 10px 16px;
+  font-size: 0.9375rem;
+  font-family: var(--font);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--card);
+  color: var(--text-primary);
+  outline: none;
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+.chat-input:focus {
+  border-color: var(--navy);
+  box-shadow: 0 0 0 3px rgba(0,44,95,0.08);
+}
+.chat-input::placeholder { color: var(--text-secondary); }
+.chat-send {
+  width: 40px; height: 40px;
+  border: none; border-radius: 50%;
+  background: var(--navy);
+  color: #fff;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all var(--transition);
+  flex-shrink: 0;
+}
+.chat-send:hover { background: var(--navy-hover); }
+.chat-send:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* ============================================================
+   EMPTY STATE
+   ============================================================ */
+.empty-state {
+  text-align: center;
+  padding: 80px 24px;
+  color: var(--text-secondary);
+}
+.empty-state-pattern {
+  width: 120px; height: 120px;
+  margin: 0 auto 24px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, rgba(0,44,95,0.06), rgba(184,147,90,0.06));
+  display: flex; align-items: center; justify-content: center;
+}
+.empty-state-pattern svg { width: 48px; height: 48px; opacity: 0.3; }
+.empty-state h3 { color: var(--text-primary); margin-bottom: 8px; }
+
+/* ============================================================
+   PRINT
+   ============================================================ */
+@media print {
+  body { background: #fff !important; }
+  body::before { display: none !important; }
+  .header, .hero, .setup-grid, .cta-section, .chat-container,
+  .scoring-panel, .results-meta, .btn-print, .modal-overlay,
+  #setup-section, .error-banner, .onboarding-overlay, .tour-overlay,
+  .help-btn, .interpret-btn { display: none !important; }
+  #results-section { display: block !important; margin: 0 !important; }
+  .acquirer-grid { display: block !important; }
+  .acquirer-card {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    page-break-after: always;
+    box-shadow: none !important;
+    border: 1px solid #ccc !important;
+    margin-bottom: 0 !important;
+  }
+  .acquirer-card:last-child { page-break-after: auto; }
+  .acquirer-card:hover { transform: none !important; }
+}
+
+/* ============================================================
+   UTILITIES
+   ============================================================ */
+/* ============================================================
+   GUIDE MODAL & ONBOARDING
+   ============================================================ */
+.guide-overlay {
+  position: fixed; inset: 0; z-index: 300;
+  background: rgba(10,22,40,0.35);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  display: flex; align-items: flex-start; justify-content: center;
+  padding: 40px 24px;
+  overflow-y: auto;
+  opacity: 0; transform: scale(0.97);
+  animation: fadeScaleIn 300ms ease-out forwards;
+}
+@keyframes fadeScaleIn {
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes fadeScaleOut {
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0; transform: scale(0.97); }
+}
+.guide-card {
+  background: var(--card);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  max-width: 560px;
+  width: 100%;
+  padding: 40px;
+  margin: 40px 0;
+  position: relative;
+}
+.guide-card h2 {
+  font-size: 1.5rem; color: var(--navy); margin-bottom: 8px;
+}
+.guide-card .guide-subtitle {
+  font-size: 0.9375rem; color: var(--text-secondary); margin-bottom: 28px; line-height: 1.6;
+}
+.guide-step {
+  display: flex; gap: 16px; margin-bottom: 24px;
+}
+.guide-step-num {
+  flex-shrink: 0; width: 28px; height: 28px;
+  border-radius: 50%; background: var(--navy); color: #fff;
+  font-size: 0.75rem; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  margin-top: 2px;
+}
+.guide-step-content h3 {
+  font-size: 0.9375rem; font-weight: 600; color: var(--text-primary); margin-bottom: 4px;
+}
+.guide-step-content p {
+  font-size: 0.8125rem; color: var(--text-secondary); line-height: 1.6;
+}
+.guide-actions {
+  display: flex; justify-content: center; margin-top: 32px;
+}
+.guide-close {
+  position: absolute; top: 16px; right: 16px;
+  width: 32px; height: 32px; border: none;
+  background: rgba(0,0,0,0.04); border-radius: 50%; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.125rem; color: var(--text-secondary);
+  transition: all var(--transition);
+}
+.guide-close:hover { background: rgba(0,0,0,0.08); }
+.btn-ghost {
+  padding: 10px 28px; font-size: 0.875rem; font-weight: 500;
+  font-family: var(--font); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); background: transparent;
+  color: var(--text-secondary); cursor: pointer;
+  transition: all var(--transition);
+}
+.btn-ghost:hover { border-color: var(--navy); color: var(--navy); }
+
+/* Header help icons */
+.header-actions { display: flex; gap: 8px; align-items: center; }
+.help-btn, .interpret-btn {
+  padding: 6px 12px; font-size: 0.6875rem; font-weight: 500;
+  font-family: var(--font); border: 1px solid var(--border);
+  border-radius: var(--radius-pill); background: transparent;
+  color: var(--text-secondary); cursor: pointer;
+  transition: all var(--transition); white-space: nowrap;
+}
+.help-btn:hover, .interpret-btn:hover {
+  border-color: var(--navy); color: var(--navy); background: rgba(0,44,95,0.02);
+}
+
+/* Interpret modal */
+.interpret-overlay {
+  position: fixed; inset: 0; z-index: 250;
+  background: rgba(10,22,40,0.35);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  display: flex; align-items: flex-start; justify-content: center;
+  padding: 40px 24px;
+  overflow-y: auto;
+  opacity: 0; transform: scale(0.97);
+  animation: fadeScaleIn 300ms ease-out forwards;
+}
+.interpret-card {
+  background: var(--card);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  max-width: 640px; width: 100%;
+  padding: 36px;
+  margin: 40px 0;
+}
+.interpret-card h2 { font-size: 1.25rem; color: var(--navy); margin-bottom: 20px; }
+.interpret-section { margin-bottom: 24px; }
+.interpret-section:last-child { margin-bottom: 0; }
+.interpret-section h3 {
+  font-size: 0.75rem; font-weight: 600; text-transform: uppercase;
+  letter-spacing: 0.06em; color: var(--navy); margin-bottom: 8px;
+}
+.interpret-section p, .interpret-section li {
+  font-size: 0.8125rem; color: var(--text-primary); line-height: 1.7;
+}
+.interpret-section ul { list-style: none; padding: 0; }
+.interpret-section li {
+  padding: 4px 0 4px 16px; position: relative;
+}
+.interpret-section li::before {
+  content: ''; position: absolute; left: 0; top: 12px;
+  width: 4px; height: 4px; border-radius: 50%; background: var(--navy);
+}
+.interpret-close {
+  position: absolute; top: 16px; right: 16px;
+  width: 32px; height: 32px; border: none;
+  background: rgba(0,0,0,0.04); border-radius: 50%; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.125rem; color: var(--text-secondary);
+  transition: all var(--transition);
+}
+.interpret-close:hover { background: rgba(0,0,0,0.08); }
+
+@media (max-width: 420px) {
+  .guide-card { padding: 24px; }
+  .interpret-card { padding: 24px; }
+  .header-actions { gap: 4px; }
+  .help-btn, .interpret-btn { padding: 4px 8px; font-size: 0.625rem; }
+}
+
+.flex { display: flex; }
+.gap-8 { gap: 8px; }
+.gap-12 { gap: 12px; }
+.items-center { align-items: center; }
+.justify-between { justify-content: space-between; }
+.mt-8 { margin-top: 8px; }
+.mt-16 { margin-top: 16px; }
+.mt-24 { margin-top: 24px; }
+.mb-8 { margin-bottom: 8px; }
+.mb-16 { margin-bottom: 16px; }
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     HEADER
+     ============================================================ -->
+<header class="header">
+  <div class="container header-inner">
+    <div class="wordmark">William Blair</div>
+    <div class="header-actions">
+      <button class="interpret-btn" onclick="showInterpretModal()">How to interpret results</button>
+      <button class="help-btn" onclick="showGuide()">? Guide</button>
+    </div>
+  </div>
+</header>
+
+<!-- ============================================================
+     HERO
+     ============================================================ -->
+<section class="hero">
+  <div class="container">
+    <h1>Acquirer Identification Engine</h1>
+    <p class="subtitle">Data-grounded acquirer screening powered by 500 historical M&A transactions. Upload your dataset, define your target, and generate MD-ready rationales in under 60 seconds.</p>
+  </div>
+</section>
+
+<!-- ============================================================
+     SETUP
+     ============================================================ -->
+<div class="container" id="setup-section">
+  <div class="error-banner" id="error-banner">
+    <div class="error-icon">
+      <svg width="20" height="20" fill="none" viewBox="0 0 20 20"><circle cx="10" cy="10" r="9" stroke="currentColor" stroke-width="1.5"/><path d="M10 6v5M10 13.5v.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+    </div>
+    <div class="error-text" id="error-text"></div>
+  </div>
+
+  <div class="setup-grid">
+    <!-- Step 1: API Key + CSV -->
+    <div class="card">
+      <div class="card-label">Step 1 &mdash; Connect</div>
+      <div class="input-group">
+        <label for="api-key">Anthropic API Key</label>
+        <input type="password" id="api-key" placeholder="sk-ant-..." autocomplete="off">
+      </div>
+      <div class="input-group" style="margin-bottom: 0;">
+        <label>Transaction Dataset (CSV)</label>
+        <div class="drop-zone" id="drop-zone">
+          <div class="drop-zone-icon">
+            <svg width="28" height="28" fill="none" viewBox="0 0 24 24"><path d="M12 16V4m0 0L8 8m4-4l4 4M4 17v2a1 1 0 001 1h14a1 1 0 001-1v-2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <div class="drop-zone-text"><strong>Drop CSV here</strong> or click to browse</div>
+          <div class="drop-zone-text text-xs mt-8" id="file-name"></div>
+          <input type="file" id="csv-input" accept=".csv">
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 2: Target Profile -->
+    <div class="card">
+      <div class="card-label">Step 2 &mdash; Target Profile</div>
+      <div class="profile-grid">
+        <div class="input-group">
+          <label for="target-sector">Sector</label>
+          <select id="target-sector">
+            <option value="Healthcare Services" selected>Healthcare Services</option>
+            <option value="Health IT">Health IT</option>
+            <option value="Physician Groups">Physician Groups</option>
+            <option value="Behavioral Health">Behavioral Health</option>
+            <option value="Dental">Dental</option>
+            <option value="Home Health/Hospice">Home Health/Hospice</option>
+            <option value="Revenue Cycle">Revenue Cycle</option>
+            <option value="Health Insurance">Health Insurance</option>
+            <option value="Medical Devices">Medical Devices</option>
+            <option value="Pharma/Biotech">Pharma/Biotech</option>
+          </select>
+        </div>
+        <div class="input-group">
+          <label>Enterprise Value</label>
+          <div class="range-container">
+            <div class="range-value" id="ev-display">$200M</div>
+            <input type="range" id="ev-slider" min="50" max="1000" step="10" value="200">
+          </div>
+        </div>
+        <div class="input-group" style="grid-column: 1 / -1;">
+          <label>Geography</label>
+          <div class="pills" id="geo-pills">
+            <button class="pill active" data-value="Regional / multi-state">Regional / multi-state</button>
+            <button class="pill" data-value="Northeast">Northeast</button>
+            <button class="pill" data-value="Southeast">Southeast</button>
+            <button class="pill" data-value="Midwest">Midwest</button>
+            <button class="pill" data-value="Southwest">Southwest</button>
+            <button class="pill" data-value="West Coast">West Coast</button>
+            <button class="pill" data-value="National">National</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CTA -->
+  <div class="cta-section">
+    <button class="btn btn-primary" id="run-btn" disabled>Identify Acquirers</button>
+  </div>
+</div>
+
+<!-- ============================================================
+     EMPTY STATE
+     ============================================================ -->
+<div class="container">
+  <div class="empty-state" id="empty-state">
+    <div class="empty-state-pattern">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M3 12h4l3-9 4 18 3-9h4"/></svg>
+    </div>
+    <h3>No results yet</h3>
+    <p class="text-sm text-secondary">Enter your API key and upload the transactions CSV to identify the top 10 acquirers for your target profile.</p>
+  </div>
+</div>
+
+<!-- ============================================================
+     RESULTS
+     ============================================================ -->
+<div class="container" id="results-section">
+  <div class="results-header">
+    <div>
+      <h2>Top 10 Acquirers</h2>
+      <div class="results-meta" id="results-meta"></div>
+    </div>
+    <div class="flex gap-8">
+      <button class="btn btn-secondary btn-sm btn-print" onclick="window.print()">Print All</button>
+    </div>
+  </div>
+
+  <!-- Scoring panel -->
+  <div class="scoring-panel">
+    <button class="scoring-toggle" id="scoring-toggle" onclick="toggleScoring()">
+      <span class="arrow">&#9654;</span> Why these 10? View scoring math
+    </button>
+    <div class="scoring-table-wrap" id="scoring-table-wrap">
+      <table class="scoring-table" id="scoring-table">
+        <thead>
+          <tr>
+            <th>Rank</th>
+            <th>Acquirer</th>
+            <th>Total</th>
+            <th>Sector (40)</th>
+            <th>Size (25)</th>
+            <th>Recency (20)</th>
+            <th>Close Rate (10)</th>
+            <th>Volume (10)</th>
+            <th>Deals</th>
+            <th>Type</th>
+          </tr>
+        </thead>
+        <tbody id="scoring-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Acquirer grid -->
+  <div class="acquirer-grid" id="acquirer-grid"></div>
+</div>
+
+<!-- ============================================================
+     MODAL
+     ============================================================ -->
+<div class="modal-overlay" id="modal-overlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal" id="modal-content"></div>
+</div>
+
+<!-- ============================================================
+     CHAT
+     ============================================================ -->
+<div class="chat-container" id="chat-container">
+  <div class="chat-inner">
+    <div class="chat-thread" id="chat-thread"></div>
+    <div class="chat-input-row">
+      <input class="chat-input" id="chat-input" type="text" placeholder="Ask a follow-up about these acquirers...">
+      <button class="chat-send" id="chat-send" onclick="sendChat()" disabled>
+        <svg width="18" height="18" fill="none" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     GUIDE MODAL
+     ============================================================ -->
+<div class="guide-overlay" id="guide-overlay" style="display:none" onclick="if(event.target===this)closeGuide()">
+  <div class="guide-card">
+    <button class="guide-close" onclick="closeGuide()">&times;</button>
+    <h2>Welcome to the Acquirer Identification Engine</h2>
+    <p class="guide-subtitle">Five steps to MD-ready acquirer rationales.</p>
+
+    <div class="guide-step">
+      <div class="guide-step-num">1</div>
+      <div class="guide-step-content">
+        <h3>Paste your API key</h3>
+        <p>Enter your Anthropic API key. It stays in your browser, is never stored, and is sent only to api.anthropic.com. Get one at console.anthropic.com if you don't have it.</p>
+      </div>
+    </div>
+
+    <div class="guide-step">
+      <div class="guide-step-num">2</div>
+      <div class="guide-step-content">
+        <h3>Upload transactions CSV</h3>
+        <p>Drag and drop your M&A transactions file. The tool expects fields like acquirer, sector, deal_size_mm, ev_ebitda_multiple, and outcome. A sample dataset (ma_transactions_500.csv) is included.</p>
+      </div>
+    </div>
+
+    <div class="guide-step">
+      <div class="guide-step-num">3</div>
+      <div class="guide-step-content">
+        <h3>Define your target</h3>
+        <p>Set the sector, enterprise value, and geography of the company you're finding buyers for. These drive the entire scoring and rationale generation. Change them and re-run to test different scenarios.</p>
+      </div>
+    </div>
+
+    <div class="guide-step">
+      <div class="guide-step-num">4</div>
+      <div class="guide-step-content">
+        <h3>Click "Identify Acquirers"</h3>
+        <p>The engine scores every acquirer against your target using a weighted formula, picks the top 10, then sends each to Claude for a one-page rationale. The whole pipeline runs in 10&ndash;20 seconds.</p>
+      </div>
+    </div>
+
+    <div class="guide-step" style="margin-bottom:0">
+      <div class="guide-step-num">5</div>
+      <div class="guide-step-content">
+        <h3>Review and export</h3>
+        <p>Click any card to read the full rationale. Use "Print All" to export every card as a one-pager. The chat box at the bottom takes follow-up questions about the full result set.</p>
+      </div>
+    </div>
+
+    <div class="guide-actions">
+      <button class="btn btn-primary" onclick="closeGuide()">Get Started</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     INTERPRET RESULTS MODAL
+     ============================================================ -->
+<div class="interpret-overlay" id="interpret-overlay" style="display:none" onclick="if(event.target===this)closeInterpretModal()">
+  <div class="interpret-card" style="position:relative">
+    <button class="interpret-close" onclick="closeInterpretModal()">&times;</button>
+    <h2>How to Interpret Results</h2>
+
+    <div class="interpret-section">
+      <h3>Scoring</h3>
+      <p>Every acquirer with 2+ deals is scored against your target profile using five weighted factors:</p>
+      <ul>
+        <li><strong>Sector match (40)</strong> &mdash; exact target sector = 1.0, adjacent sectors = 0.6, other healthcare = 0.3. Sector dominates because a banker's first filter is always "have they done deals in this space?"</li>
+        <li><strong>Size-band fit (25)</strong> &mdash; deals within 0.5x&ndash;2x of your target EV get full weight. Acquirers who only do $50M or $5B deals won't surface for a $200M target.</li>
+        <li><strong>Recency (20)</strong> &mdash; most recent deal in the last 3 years = full score. Stale acquirers (no deals since 2018) are down-weighted.</li>
+        <li><strong>Close rate (10)</strong> &mdash; bonus for acquirers who close &gt;70% of their announced deals. Persistent withdrawals signal execution risk.</li>
+        <li><strong>Volume (10)</strong> &mdash; log-scaled so 15-deal acquirers aren't 15x better than 1-deal acquirers. One-deal acquirers are excluded entirely.</li>
+      </ul>
+    </div>
+
+    <div class="interpret-section">
+      <h3>Conviction Levels</h3>
+      <ul>
+        <li><strong>High</strong> &mdash; requires ALL of: 2+ deals in the exact target sector (or 4+ adjacent with at least 1 exact), 1+ deal in the target size band, and a deal within the last 3 years. Pure adjacency (e.g. only Dental deals for a Healthcare Services target) caps at Medium.</li>
+        <li><strong>Medium</strong> &mdash; meets 2 of the 3 gating conditions, or has pure adjacency that would otherwise qualify as High.</li>
+        <li><strong>Low</strong> &mdash; fewer than 2 gating conditions met. Typically means stale activity, wrong size band, or weak sector match.</li>
+      </ul>
+    </div>
+
+    <div class="interpret-section">
+      <h3>Reading a Rationale Card</h3>
+      <ul>
+        <li><strong>Acquirer Overview</strong> &mdash; who they are by the numbers: deal count, type, sector concentration, recency.</li>
+        <li><strong>Strategic Fit Thesis</strong> &mdash; why this target makes sense for this acquirer specifically, grounded in their deal history and rationale tags.</li>
+        <li><strong>Precedent Activity</strong> &mdash; 2&ndash;3 specific prior transactions cited by transaction ID, with relevance to the current target.</li>
+        <li><strong>Valuation Context</strong> &mdash; the acquirer's historical multiples on closed deals, applied forward to produce an implied EV range.</li>
+        <li><strong>Risk Flags</strong> &mdash; 2&ndash;3 acquirer-specific risks, never generic boilerplate.</li>
+        <li><strong>Conviction</strong> &mdash; High/Medium/Low with a data-grounded rationale.</li>
+      </ul>
+    </div>
+
+    <div class="interpret-section">
+      <h3>What Risk Flags Catch</h3>
+      <p>Risks are pulled from specific signals: sector adjacency gaps (no exact-sector deals), size step-ups (target is much larger than prior deals), recency gaps (no deals in 2+ years), deal-type misalignment (e.g. only minority investments, never full acquisitions), geographic mismatch, and competitive process risk (high bidder counts on prior deals).</p>
+    </div>
+
+    <div class="interpret-section">
+      <h3>What This Tool Is NOT Doing</h3>
+      <p>No real-world acquirer enrichment beyond the uploaded dataset. No public market data, no live deal pipeline, no SEC filings, no news sentiment. Every claim traces back to rows in your CSV. Acquirer names are real companies; target names in the dataset are semi-fictional.</p>
+    </div>
+
+    <div class="interpret-section">
+      <h3>Limitations</h3>
+      <ul>
+        <li>Thin-evidence acquirers (2&ndash;3 deals) are scored and flagged but not excluded &mdash; rationales will honestly note the small sample.</li>
+        <li>Multiples are dataset medians, not market comps from external sources.</li>
+        <li>Rerunning may produce slightly different prose at temperature 0.3, but conviction levels and scoring are fully deterministic.</li>
+        <li>Geography is passed to the LLM but does not affect the scoring formula.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     JAVASCRIPT
+     ============================================================ -->
+<script>
+// ============================================================
+// CONSTANTS & STATE
+// ============================================================
+const REQUIRED_COLUMNS = [
+  'transaction_id','target_company','acquirer','sector','sub_sector',
+  'deal_year','deal_type','geography','deal_size_mm','ev_ebitda_multiple',
+  'ev_revenue_multiple','ebitda_margin_pct','outcome','strategic_rationale_tags',
+  'acquirer_type'
+];
+
+// Dynamic adjacency map: for each sector, which sectors count as adjacent (0.6 weight)
+// and which count as "other healthcare" (0.3 weight)
+const SECTOR_ADJACENCY = {
+  'Healthcare Services': {
+    adjacent: new Set(['Physician Groups','Health IT','Behavioral Health','Dental']),
+    other: new Set(['Revenue Cycle','Home Health/Hospice','Health Insurance'])
+  },
+  'Health IT': {
+    adjacent: new Set(['Healthcare Services','Revenue Cycle','Health Insurance']),
+    other: new Set(['Physician Groups','Behavioral Health','Dental'])
+  },
+  'Physician Groups': {
+    adjacent: new Set(['Healthcare Services','Behavioral Health','Dental']),
+    other: new Set(['Health IT','Home Health/Hospice','Health Insurance'])
+  },
+  'Behavioral Health': {
+    adjacent: new Set(['Healthcare Services','Physician Groups','Home Health/Hospice']),
+    other: new Set(['Health IT','Dental','Health Insurance'])
+  },
+  'Dental': {
+    adjacent: new Set(['Healthcare Services','Physician Groups']),
+    other: new Set(['Behavioral Health','Health IT','Revenue Cycle'])
+  },
+  'Home Health/Hospice': {
+    adjacent: new Set(['Healthcare Services','Behavioral Health','Physician Groups']),
+    other: new Set(['Health IT','Health Insurance','Revenue Cycle'])
+  },
+  'Revenue Cycle': {
+    adjacent: new Set(['Health IT','Health Insurance']),
+    other: new Set(['Healthcare Services','Physician Groups','Home Health/Hospice'])
+  },
+  'Health Insurance': {
+    adjacent: new Set(['Health IT','Revenue Cycle']),
+    other: new Set(['Healthcare Services','Physician Groups','Behavioral Health'])
+  },
+  'Medical Devices': {
+    adjacent: new Set(['Pharma/Biotech']),
+    other: new Set(['Healthcare Services','Health IT','Revenue Cycle'])
+  },
+  'Pharma/Biotech': {
+    adjacent: new Set(['Medical Devices']),
+    other: new Set(['Healthcare Services','Health IT','Revenue Cycle'])
+  }
+};
+
+function getAdjacencyForSector(sector) {
+  if (SECTOR_ADJACENCY[sector]) return SECTOR_ADJACENCY[sector];
+  // Fallback: all other sectors are "other" at 0.3
+  const allSectors = Object.keys(SECTOR_ADJACENCY);
+  return { adjacent: new Set(), other: new Set(allSectors.filter(s => s !== sector)) };
+}
+
+const SCORING_WEIGHTS = { sector: 40, size: 25, recency: 20, close_rate: 10, volume: 10 };
+
+let csvRows = [];
+let allEvidencePackets = {};
+let top25Results = [];
+let top10Rationales = [];
+let chatHistory = [];
+
+// ============================================================
+// SYSTEM PROMPT (dynamic — takes targetProfile)
+// ============================================================
+function buildSystemPrompt(targetProfile) {
+  const adj = getAdjacencyForSector(targetProfile.sector);
+  const adjList = Array.from(adj.adjacent).join(', ');
+  const sizeLo = Math.round(targetProfile.size * 0.5);
+  const sizeHi = Math.round(targetProfile.size * 2);
+
+  return `You are a senior M&A analyst at William Blair's Investment Banking division, drafting a one-page acquirer rationale that a Vice President will hand directly to a Managing Director without editing. Your audience knows M&A intimately \u2014 they will notice generic language instantly and discard the entire document.
+
+You will receive: (1) a target company profile, (2) a structured evidence packet for ONE specific acquirer derived from a proprietary historical M&A dataset, and (3) 2\u20133 verbatim prior transactions from that acquirer. Every claim you make must be grounded in that evidence. You may not invent transactions, multiples, sector experience, or strategic priorities that are not present in the evidence packet.
+
+OUTPUT FORMAT \u2014 return STRICT JSON, no prose preamble, no markdown fences, with exactly these six keys:
+
+{
+  "acquirer_overview": "2\u20133 sentences. Who they are based on the dataset evidence (deal count, acquirer type, sector concentration, recency). Reference specific numbers from the evidence packet. Do not describe them in marketing language.",
+
+  "strategic_fit_thesis": "3\u20134 sentences. Why THIS target makes sense for THIS acquirer specifically. Tie directly to their dominant strategic_rationale_tags, sub-sector concentration, and size-band history. If the fit is weak, say so honestly \u2014 do not manufacture a thesis.",
+
+  "precedent_activity": "A bulleted list (use \\\\n- as separator inside the string) of 2\u20133 prior transactions from the evidence, each formatted as: 'Target Name (YEAR, $XXXm, XX.Xx EV/EBITDA, deal_type) \u2014 one-sentence relevance to current target.' Always cite by transaction_id in parentheses at the end of each bullet, e.g. (MA-2023-0142).",
+
+  "valuation_context": "2\u20133 sentences. The acquirer's median EV/EBITDA and EV/Revenue on CLOSED deals from the evidence packet, the implied valuation range for the target using those multiples, and any notable spread vs. broader comps if inferable. Use tabular precision: 'median 12.4x EV/EBITDA across 7 closed deals' not 'around 12x'.",
+
+  "risk_flags": "A bulleted list (use \\\\n- as separator) of EXACTLY 2\u20133 risks specific to this acquirer-target pairing. Pull from: financing capacity (LBO leverage if Financial Sponsor), sector overlap / antitrust, integration complexity given prior deal sizes, competitive process risk if num_bidders trend is high, recency gap if their last deal was >2 years ago, geographic mismatch, deal_type misalignment. NEVER list generic risks like 'market volatility' or 'execution risk' without acquirer-specific grounding.",
+
+  "conviction": {
+    "level": "High | Medium | Low",
+    "rationale": "1\u20132 sentences tied to specific data signals from the evidence packet."
+  }
+}
+
+HARD RULES \u2014 these are not suggestions:
+
+1. CONVICTION GATING IS DETERMINISTIC AND BINDING. The conviction level is computed mechanically from these rules and CANNOT be overridden by qualitative judgment, tag-intent analysis, soft concerns, or your own assessment of fit quality. Qualitative concerns belong in the strategic_fit_thesis and risk_flags sections \u2014 NOT in the conviction level. The target sector for this run is "${targetProfile.sector}". Adjacent sub-sectors: ${adjList}. Apply these rules in exact order:
+
+   HIGH conviction requires ALL THREE of:
+     (a) \u22652 prior deals in ${targetProfile.sector} exactly, OR \u22654 prior deals in adjacent sub-sectors (${adjList}) AND at least 1 ${targetProfile.sector} deal
+     (b) \u22651 prior deal in the $${sizeLo}M\u2013$${sizeHi}M band
+     (c) Most recent deal within the last 3 years
+
+   MEDIUM conviction is the maximum if EITHER:
+     - The acquirer has prior deals only in adjacent sub-sectors with no deals in ${targetProfile.sector} exactly (pure adjacency caps at Medium), OR
+     - The acquirer meets 2 of the 3 High conditions but not all 3
+
+   LOW conviction is assigned ONLY if:
+     - The acquirer meets fewer than 2 of the 3 High conditions
+
+   EXAMPLES of correct application:
+     - Acquirer with 2 deals in ${targetProfile.sector} exactly, 1 in band, last deal 2022 \u2192 HIGH. Even if you have qualitative concerns about tag alignment or geographic fit, conviction is HIGH. Surface those concerns in risk_flags, NOT by lowering conviction.
+     - Acquirer with 3 deals in adjacent sub-sector only, 0 in ${targetProfile.sector} exactly \u2192 MEDIUM maximum (pure adjacency cap).
+
+   Your conviction.rationale field must explicitly cite which gating conditions were met or failed. Do not write rationale that contradicts the deterministic outcome. If you find yourself wanting to write "the fit is weak so conviction is Low," stop \u2014 keep the conviction at what the gates produce and put the weakness in risk_flags.
+
+2. CITE TRANSACTION IDS: Every reference to a specific prior deal must include its transaction_id in parentheses. No exceptions.
+
+3. NO MARKETING LANGUAGE: Banned phrases include "leading," "premier," "world-class," "track record of," "well-positioned," "strategic acquirer," "industry leader," "robust," "best-in-class," "proven ability," "deep expertise." If you would use one of these, rewrite the sentence with a number or a transaction reference instead.
+
+4. NUMBERS OVER ADJECTIVES: Prefer "completed 6 ${targetProfile.sector} deals at median 13.2x EV/EBITDA" over "active investor with attractive multiples."
+
+5. HONEST WEAKNESS: If the evidence is thin (few deals, no sector match, stale recency), say so plainly in the strategic_fit_thesis and downgrade the conviction. A weak honest rationale is worth more than a strong fabricated one. The reviewer is grading you on defensibility.
+
+6. NO HALLUCINATED FACTS: You have no knowledge of this acquirer beyond the evidence packet. Do not reference their AUM, fund vintage, headquarters, leadership, non-dataset transactions, or public market activity. Only the evidence packet exists.
+
+7. NO PROSE OUTSIDE THE JSON. No "Here is the rationale:", no markdown code fences, no trailing commentary. The first character of your response is { and the last is }.
+
+8. TAG INTENT MATTERS: When citing strategic_rationale_tags as evidence of fit, consider the tag's actual intent, not just its presence. "Margin Improvement" aligns with WEAK-margin targets where the acquirer can drive operational gains \u2014 it does NOT align with strong-margin targets, because there is nothing to improve. "Cost Synergies" aligns with overlapping operations and shared infrastructure, not greenfield expansion into new geographies or sub-sectors. "Geographic Expansion" aligns with non-overlapping footprints, not same-region targets. "Vertical Integration" aligns with up- or downstream supply chain targets, not horizontal peers. If a tag's intent contradicts the target profile, treat its presence as evidence AGAINST fit, not for it, and say so in the strategic_fit_thesis.
+
+9. VALUATION FRAMING \u2014 work forward from multiples to implied EV, not backward from EV to implied EBITDA. State the acquirer's median EV/EBITDA on closed deals from the evidence packet, then apply that multiple to a reasonable target EBITDA estimate (inferred from the target profile if not given) to produce an implied EV range a banker can negotiate around. Required format: "At [X.Xx] median EV/EBITDA on [N] closed deals, a target generating ~$[Y]M EBITDA would imply ~$[Z]M EV; the acquirer's full range of [low]x\u2013[high]x implies a $[low]M\u2013$[high]M envelope." Never derive implied EBITDA from a fixed EV \u2014 that is the inverse of how an MD reads valuation context.`;
+}
+
+// ============================================================
+// UI BINDINGS
+// ============================================================
+const apiKeyInput = document.getElementById('api-key');
+const csvInput = document.getElementById('csv-input');
+const dropZone = document.getElementById('drop-zone');
+const fileNameEl = document.getElementById('file-name');
+const runBtn = document.getElementById('run-btn');
+const evSlider = document.getElementById('ev-slider');
+const evDisplay = document.getElementById('ev-display');
+const errorBanner = document.getElementById('error-banner');
+const errorText = document.getElementById('error-text');
+
+// EV slider
+evSlider.addEventListener('input', () => {
+  const v = parseInt(evSlider.value);
+  evDisplay.textContent = v >= 1000 ? `$${(v/1000).toFixed(1)}B` : `$${v}M`;
+});
+
+// Geo pills
+document.getElementById('geo-pills').addEventListener('click', e => {
+  const pill = e.target.closest('.pill');
+  if (!pill) return;
+  document.querySelectorAll('#geo-pills .pill').forEach(p => p.classList.remove('active'));
+  pill.classList.add('active');
+});
+
+// Drop zone
+dropZone.addEventListener('click', () => csvInput.click());
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('dragover');
+  if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+});
+csvInput.addEventListener('change', e => { if (e.target.files.length) handleFile(e.target.files[0]); });
+
+function handleFile(file) {
+  if (!file.name.endsWith('.csv')) {
+    showError('Please upload a .csv file.');
+    return;
+  }
+  fileNameEl.textContent = file.name;
+  dropZone.classList.add('has-file');
+  Papa.parse(file, {
+    header: true,
+    skipEmptyLines: true,
+    complete: result => {
+      const cols = result.meta.fields;
+      const missing = REQUIRED_COLUMNS.filter(c => !cols.includes(c));
+      if (missing.length) {
+        showError(`<strong>Missing required columns:</strong> ${missing.join(', ')}`);
+        csvRows = [];
+        updateRunBtn();
+        return;
+      }
+      hideError();
+      csvRows = result.data;
+      updateRunBtn();
+    },
+    error: err => {
+      showError(`CSV parse error: ${err.message}`);
+      csvRows = [];
+      updateRunBtn();
+    }
+  });
+}
+
+apiKeyInput.addEventListener('input', updateRunBtn);
+function updateRunBtn() {
+  runBtn.disabled = !(apiKeyInput.value.trim().length > 5 && csvRows.length > 0);
+}
+
+function showError(html) {
+  errorText.innerHTML = html;
+  errorBanner.classList.add('visible');
+}
+function hideError() { errorBanner.classList.remove('visible'); }
+
+// ============================================================
+// SCORING ENGINE (Stage 1)
+// ============================================================
+function safeFloat(v) {
+  const n = parseFloat(v);
+  return isNaN(n) ? null : n;
+}
+
+function buildEvidencePackets(rows, targetProfile) {
+  const targetSize = targetProfile.size;
+  const sizeLo = targetSize * 0.5;
+  const sizeHi = targetSize * 2.0;
+
+  const byAcquirer = {};
+  rows.forEach(r => {
+    if (!byAcquirer[r.acquirer]) byAcquirer[r.acquirer] = [];
+    byAcquirer[r.acquirer].push(r);
+  });
+
+  const packets = {};
+  for (const [name, deals] of Object.entries(byAcquirer)) {
+    if (deals.length < 2) continue; // min 2 deals
+
+    const total = deals.length;
+    const sectorDist = {};
+    const subSectorDist = {};
+    deals.forEach(d => {
+      sectorDist[d.sector] = (sectorDist[d.sector] || 0) + 1;
+      subSectorDist[d.sub_sector] = (subSectorDist[d.sub_sector] || 0) + 1;
+    });
+
+    const sizes = deals.map(d => safeFloat(d.deal_size_mm)).filter(s => s !== null);
+    sizes.sort((a, b) => a - b);
+    const sizedInBand = sizes.filter(s => s >= sizeLo && s <= sizeHi);
+
+    const closed = deals.filter(d => d.outcome === 'Closed');
+    const evEbitda = closed.map(d => safeFloat(d.ev_ebitda_multiple)).filter(v => v !== null);
+    const evRev = closed.map(d => safeFloat(d.ev_revenue_multiple)).filter(v => v !== null);
+
+    const dealTypes = {};
+    deals.forEach(d => { dealTypes[d.deal_type] = (dealTypes[d.deal_type] || 0) + 1; });
+    const geoMix = {};
+    deals.forEach(d => { geoMix[d.geography] = (geoMix[d.geography] || 0) + 1; });
+
+    const tagCounts = {};
+    deals.forEach(d => {
+      if (d.strategic_rationale_tags) {
+        d.strategic_rationale_tags.split('|').forEach(t => {
+          const tag = t.trim();
+          if (tag) tagCounts[tag] = (tagCounts[tag] || 0) + 1;
+        });
+      }
+    });
+    const top5Tags = Object.entries(tagCounts).sort((a, b) => b[1] - a[1]).slice(0, 5);
+
+    const years = deals.map(d => parseInt(d.deal_year)).filter(y => !isNaN(y));
+    const mostRecent = years.length ? Math.max(...years) : 0;
+
+    const typeCounts = {};
+    deals.forEach(d => { typeCounts[d.acquirer_type] = (typeCounts[d.acquirer_type] || 0) + 1; });
+    const acqType = Object.entries(typeCounts).sort((a, b) => b[1] - a[1])[0][0];
+
+    const closeRate = total > 0 ? closed.length / total : 0;
+
+    packets[name] = {
+      acquirer_name: name,
+      acquirer_type: acqType,
+      total_deals: total,
+      sector_distribution: sectorDist,
+      sub_sector_distribution: subSectorDist,
+      deal_size_stats: {
+        min_mm: sizes.length ? sizes[0] : 0,
+        median_mm: sizes.length ? median(sizes) : 0,
+        max_mm: sizes.length ? sizes[sizes.length - 1] : 0,
+        deals_in_target_band: sizedInBand.length,
+        target_band: `$${Math.round(sizeLo)}M-$${Math.round(sizeHi)}M`
+      },
+      closed_deal_multiples: {
+        median_ev_ebitda: evEbitda.length ? round2(median(evEbitda)) : null,
+        median_ev_revenue: evRev.length ? round2(median(evRev)) : null,
+        num_closed_deals: closed.length
+      },
+      deal_type_mix: dealTypes,
+      geography_mix: geoMix,
+      top_strategic_rationale_tags: top5Tags.map(([tag, count]) => ({ tag, count })),
+      most_recent_deal_year: mostRecent,
+      close_rate: round3(closeRate),
+      _deals: deals // keep raw deals for tx selection
+    };
+  }
+  return packets;
+}
+
+function median(arr) {
+  const s = [...arr].sort((a, b) => a - b);
+  const mid = Math.floor(s.length / 2);
+  return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+}
+function round2(n) { return Math.round(n * 100) / 100; }
+function round3(n) { return Math.round(n * 1000) / 1000; }
+
+function scoreAcquirer(packet, targetProfile) {
+  const components = {};
+  const { sector: targetSector, size: targetSize } = targetProfile;
+  const adj = getAdjacencyForSector(targetSector);
+
+  // Sector — uses target sector as the 1.0 match, adjacency map for 0.6 / 0.3
+  const exactDeals = packet.sector_distribution[targetSector] || 0;
+  const adjDeals = Array.from(adj.adjacent).reduce((s, sec) => s + (packet.sector_distribution[sec] || 0), 0);
+  const otherDeals = Array.from(adj.other).reduce((s, sec) => s + (packet.sector_distribution[sec] || 0), 0);
+  components.sector = round3((exactDeals * 1.0 + adjDeals * 0.6 + otherDeals * 0.3) / packet.total_deals);
+
+  // Size — uses targetProfile.size for the band
+  const sizes = packet._deals.map(d => safeFloat(d.deal_size_mm)).filter(s => s !== null);
+  if (sizes.length) {
+    let sum = 0;
+    sizes.forEach(s => {
+      const ratio = s / targetSize;
+      if (ratio >= 0.5 && ratio <= 2.0) sum += 1.0;
+      else if ((ratio >= 0.25 && ratio < 0.5) || (ratio > 2.0 && ratio <= 4.0)) sum += 0.4;
+      else sum += 0.1;
+    });
+    components.size = round3(sum / sizes.length);
+  } else {
+    components.size = 0;
+  }
+
+  // Recency
+  const yr = packet.most_recent_deal_year;
+  components.recency = yr >= 2022 ? 1.0 : yr >= 2020 ? 0.6 : yr >= 2018 ? 0.3 : 0.1;
+
+  // Close rate
+  const cr = packet.close_rate;
+  components.close_rate = cr >= 0.7 ? 1.0 : cr >= 0.5 ? 0.6 : 0.3;
+
+  // Volume
+  components.volume = round3(Math.min(Math.log(packet.total_deals) / Math.log(15), 1.0));
+
+  const total = round2(
+    components.sector * SCORING_WEIGHTS.sector +
+    components.size * SCORING_WEIGHTS.size +
+    components.recency * SCORING_WEIGHTS.recency +
+    components.close_rate * SCORING_WEIGHTS.close_rate +
+    components.volume * SCORING_WEIGHTS.volume
+  );
+
+  return { total, components };
+}
+
+function convictionGate(packet, targetProfile) {
+  const { sector: targetSector, size: targetSize } = targetProfile;
+  const adjMap = getAdjacencyForSector(targetSector);
+
+  const exactDeals = packet.sector_distribution[targetSector] || 0;
+  const adjDeals = Array.from(adjMap.adjacent).reduce((s, sec) => s + (packet.sector_distribution[sec] || 0), 0);
+  const sized = packet.deal_size_stats.deals_in_target_band;
+  const recent = packet.most_recent_deal_year >= 2022;
+
+  const highSector = (exactDeals >= 2) || (adjDeals >= 4 && exactDeals >= 1);
+  const highOk = highSector && sized >= 1 && recent;
+
+  // Pure adjacency: adjacent deals but no exact-sector deals — cap at Medium
+  const pureAdjacency = adjDeals >= 3 && exactDeals === 0;
+
+  const hasSomeSector = (exactDeals >= 1) || (adjDeals >= 3);
+  const condsMet = (hasSomeSector ? 1 : 0) + (sized >= 1 ? 1 : 0) + (recent ? 1 : 0);
+
+  if (highOk && !pureAdjacency) return 'High';
+  if (highOk && pureAdjacency) return 'Medium';
+  if (condsMet >= 2) return 'Medium';
+  return 'Low';
+}
+
+function selectRelevantTransactions(packet, targetProfile, n = 3) {
+  const { sector: targetSector, size: targetSize } = targetProfile;
+  const adjMap = getAdjacencyForSector(targetSector);
+
+  const scored = packet._deals.map(d => {
+    let score = 0;
+    if (d.sector === targetSector) score += 3;
+    else if (adjMap.adjacent.has(d.sector)) score += 1.5;
+    else if (adjMap.other.has(d.sector)) score += 0.5;
+    const sz = safeFloat(d.deal_size_mm);
+    if (sz !== null) {
+      const ratio = sz / targetSize;
+      if (ratio >= 0.5 && ratio <= 2.0) score += 2;
+      else if (ratio >= 0.25 && ratio <= 4.0) score += 1;
+    }
+    return { deal: d, score };
+  });
+  scored.sort((a, b) => b.score - a.score);
+  return scored.slice(0, n).map(s => s.deal);
+}
+
+// ============================================================
+// STAGE 2 — LLM CALLS
+// ============================================================
+function buildUserPrompt(packet, relevantTxs, targetProfile) {
+  const evPacket = { ...packet };
+  delete evPacket._deals;
+  const txCols = ['transaction_id','target_company','acquirer','sector','sub_sector',
+    'deal_year','deal_quarter','deal_type','geography','financing_type','deal_size_mm',
+    'target_revenue_mm','target_ebitda_mm','ebitda_margin_pct','revenue_growth_pct',
+    'ev_ebitda_multiple','ev_revenue_multiple','synergy_pct_of_deal','outcome',
+    'strategic_rationale_tags','num_bidders','days_to_close','acquirer_type','target_ownership_pre'];
+  const txJson = relevantTxs.map(d => {
+    const obj = {};
+    txCols.forEach(c => { obj[c] = d[c]; });
+    return obj;
+  });
+
+  return `TARGET PROFILE
+==============
+Sector: ${targetProfile.sector}
+Deal Size: ~$${targetProfile.size}M Enterprise Value
+Profile: Mid-market, private, regional, strong EBITDA margins
+Geography: ${targetProfile.geography}
+
+ACQUIRER UNDER EVALUATION
+=========================
+Name: ${packet.acquirer_name}
+Type: ${packet.acquirer_type}
+
+EVIDENCE PACKET (from proprietary 500-deal M&A dataset)
+=======================================================
+${JSON.stringify(evPacket, null, 2)}
+
+VERBATIM PRIOR TRANSACTIONS (top ${relevantTxs.length} most relevant to target)
+===========================================================
+${JSON.stringify(txJson, null, 2)}
+
+Generate the one-page rationale as strict JSON per the system prompt.`;
+}
+
+// Concurrency limiter
+function concurrencyLimit(tasks, limit) {
+  let active = 0;
+  let idx = 0;
+  const results = new Array(tasks.length);
+  return new Promise(resolve => {
+    function next() {
+      if (idx >= tasks.length && active === 0) return resolve(results);
+      while (active < limit && idx < tasks.length) {
+        const i = idx++;
+        active++;
+        tasks[i]().then(r => { results[i] = r; }).catch(e => { results[i] = { error: e.message }; }).finally(() => { active--; next(); });
+      }
+    }
+    next();
+  });
+}
+
+async function callClaude(apiKey, systemPrompt, userPrompt, retries = 3) {
+  for (let attempt = 0; attempt < retries; attempt++) {
+    try {
+      const resp = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': apiKey,
+          'anthropic-version': '2023-06-01',
+          'anthropic-dangerous-direct-browser-access': 'true'
+        },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-6',
+          max_tokens: 2000,
+          temperature: 0.3,
+          system: systemPrompt,
+          messages: [{ role: 'user', content: userPrompt }]
+        })
+      });
+
+      if (resp.status === 429) {
+        const wait = Math.pow(2, attempt) * 1000;
+        await new Promise(r => setTimeout(r, wait));
+        continue;
+      }
+
+      if (!resp.ok) {
+        const errBody = await resp.text();
+        throw new Error(`API ${resp.status}: ${errBody.slice(0, 200)}`);
+      }
+
+      const data = await resp.json();
+      const text = data.content[0].text;
+
+      try {
+        return JSON.parse(text);
+      } catch (parseErr) {
+        // Retry with JSON fix prompt
+        if (attempt < retries - 1) {
+          const fixResp = await fetch('https://api.anthropic.com/v1/messages', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-api-key': apiKey,
+              'anthropic-version': '2023-06-01',
+              'anthropic-dangerous-direct-browser-access': 'true'
+            },
+            body: JSON.stringify({
+              model: 'claude-sonnet-4-6',
+              max_tokens: 2000,
+              temperature: 0.3,
+              system: systemPrompt,
+              messages: [
+                { role: 'user', content: userPrompt },
+                { role: 'assistant', content: text },
+                { role: 'user', content: 'Your previous response was not valid JSON. Return only the JSON object, starting with { and ending with }.' }
+              ]
+            })
+          });
+          if (fixResp.ok) {
+            const fixData = await fixResp.json();
+            return JSON.parse(fixData.content[0].text);
+          }
+        }
+        throw new Error('Invalid JSON response from model');
+      }
+    } catch (e) {
+      if (attempt === retries - 1) throw e;
+      if (!e.message.includes('429')) {
+        const wait = Math.pow(2, attempt) * 1000;
+        await new Promise(r => setTimeout(r, wait));
+      }
+    }
+  }
+}
+
+// ============================================================
+// RUN PIPELINE
+// ============================================================
+runBtn.addEventListener('click', runPipeline);
+
+async function runPipeline() {
+  hideError();
+  const apiKey = apiKeyInput.value.trim();
+  const targetSize = parseInt(evSlider.value);
+  const targetSector = document.getElementById('target-sector').value;
+  const targetGeo = document.querySelector('#geo-pills .pill.active')?.dataset.value || 'Regional / multi-state';
+  const targetProfile = { sector: targetSector, size: targetSize, geography: targetGeo };
+
+  // Log targetProfile so the user can verify wiring
+  console.log('[Pipeline] targetProfile:', JSON.stringify(targetProfile));
+  console.log('[Pipeline] adjacency map for', targetSector, ':', {
+    adjacent: Array.from(getAdjacencyForSector(targetSector).adjacent),
+    other: Array.from(getAdjacencyForSector(targetSector).other)
+  });
+
+  // Stage 1
+  runBtn.disabled = true;
+  runBtn.textContent = 'Analyzing...';
+
+  // Clear previous results
+  document.getElementById('acquirer-grid').innerHTML = '';
+  document.getElementById('scoring-tbody').innerHTML = '';
+  document.getElementById('scoring-table-wrap').classList.remove('visible');
+  document.getElementById('scoring-toggle').classList.remove('open');
+
+  allEvidencePackets = buildEvidencePackets(csvRows, targetProfile);
+
+  // Score using targetProfile
+  const scored = [];
+  for (const [name, packet] of Object.entries(allEvidencePackets)) {
+    const { total, components } = scoreAcquirer(packet, targetProfile);
+    const conviction = convictionGate(packet, targetProfile);
+    scored.push({ name, total, components, packet, conviction });
+  }
+  scored.sort((a, b) => b.total - a.total);
+  top25Results = scored.slice(0, 25);
+  const top10 = scored.slice(0, 10);
+
+  console.log('[Pipeline] Top 10:', top10.map(r => `${r.name} (${r.total})`));
+
+  // Show results section
+  document.getElementById('empty-state').style.display = 'none';
+  document.getElementById('results-section').style.display = 'block';
+  document.getElementById('chat-container').classList.add('visible');
+  document.getElementById('results-meta').textContent =
+    `${csvRows.length} transactions analyzed \u00B7 ${Object.keys(allEvidencePackets).length} acquirers scored (min 2 deals) \u00B7 Target: ${targetSector}, $${targetSize}M EV`;
+
+  // Render scoring table
+  renderScoringTable(top25Results);
+
+  // Render skeleton cards
+  const grid = document.getElementById('acquirer-grid');
+  grid.innerHTML = '';
+  top10.forEach((item, i) => {
+    grid.appendChild(createSkeletonCard(item, i));
+  });
+
+  // Stage 2 — parallel LLM calls with dynamic system prompt
+  runBtn.textContent = 'Generating rationales...';
+  top10Rationales = [];
+  chatHistory = [];
+  document.getElementById('chat-thread').innerHTML = '';
+  document.getElementById('chat-thread').classList.remove('has-messages');
+
+  const systemPrompt = buildSystemPrompt(targetProfile);
+
+  const tasks = top10.map((item, i) => () => {
+    const relevantTxs = selectRelevantTransactions(item.packet, targetProfile, 3);
+    const userPrompt = buildUserPrompt(item.packet, relevantTxs, targetProfile);
+    return callClaude(apiKey, systemPrompt, userPrompt)
+      .then(rationale => {
+        top10Rationales[i] = { acquirer: item.name, rationale, packet: item.packet, conviction: item.conviction, rank: i + 1 };
+        replaceSkeletonWithCard(i, item, rationale);
+        return rationale;
+      })
+      .catch(err => {
+        top10Rationales[i] = { acquirer: item.name, error: err.message, packet: item.packet, conviction: item.conviction, rank: i + 1 };
+        replaceSkeletonWithError(i, item, err.message);
+        return { error: err.message };
+      });
+  });
+
+  await concurrencyLimit(tasks, 5);
+
+  runBtn.textContent = 'Identify Acquirers';
+  runBtn.disabled = false;
+  document.getElementById('chat-send').disabled = false;
+}
+
+// ============================================================
+// RENDER FUNCTIONS
+// ============================================================
+function createSkeletonCard(item, i) {
+  const card = document.createElement('div');
+  card.className = 'acquirer-card';
+  card.id = `card-${i}`;
+  card.innerHTML = `
+    <div class="acquirer-card-header">
+      <div>
+        <div class="acquirer-rank">Acquirer #${i + 1}</div>
+        <div class="acquirer-name">${item.name}</div>
+        <div class="acquirer-type-badge">${item.packet.acquirer_type}</div>
+      </div>
+      <div class="skeleton skeleton-badge"></div>
+    </div>
+    <div class="acquirer-card-body">
+      <div class="skeleton skeleton-line w80"></div>
+      <div class="skeleton skeleton-line w60"></div>
+      <div class="skeleton skeleton-line w80"></div>
+      <div class="skeleton skeleton-line w40"></div>
+    </div>
+  `;
+  return card;
+}
+
+function replaceSkeletonWithCard(i, item, rationale) {
+  const card = document.getElementById(`card-${i}`);
+  if (!card) return;
+  const conv = rationale.conviction?.level || item.conviction;
+  const convClass = conv === 'High' ? 'conviction-high' : conv === 'Medium' ? 'conviction-medium' : 'conviction-low';
+  const p = item.packet;
+
+  // Extract tx IDs from precedent_activity
+  const txIds = [];
+  if (rationale.precedent_activity) {
+    const matches = rationale.precedent_activity.match(/MA-\d{4}-\d{4}/g);
+    if (matches) txIds.push(...matches);
+  }
+
+  card.innerHTML = `
+    <div class="acquirer-card-header">
+      <div>
+        <div class="acquirer-rank">Acquirer #${i + 1}</div>
+        <div class="acquirer-name">${item.name}</div>
+        <div class="acquirer-type-badge">${p.acquirer_type} &middot; ${p.total_deals} deals &middot; ${Math.round(p.close_rate * 100)}% close rate</div>
+      </div>
+      <span class="conviction-badge ${convClass}">${conv}</span>
+    </div>
+    <div class="acquirer-card-body">
+      <div class="acquirer-card-stat-row">
+        <div class="acquirer-stat">EV/EBITDA<strong class="tabular">${p.closed_deal_multiples.median_ev_ebitda !== null ? p.closed_deal_multiples.median_ev_ebitda + 'x' : 'N/A'}</strong></div>
+        <div class="acquirer-stat">EV/Revenue<strong class="tabular">${p.closed_deal_multiples.median_ev_revenue !== null ? p.closed_deal_multiples.median_ev_revenue + 'x' : 'N/A'}</strong></div>
+        <div class="acquirer-stat">Size Range<strong class="tabular">$${Math.round(p.deal_size_stats.min_mm)}&ndash;${Math.round(p.deal_size_stats.max_mm)}M</strong></div>
+      </div>
+      <div class="acquirer-thesis">${rationale.strategic_fit_thesis || ''}</div>
+    </div>
+    <div class="acquirer-card-footer">
+      ${txIds.map(id => `<span class="tx-pill">${id}</span>`).join('')}
+    </div>
+  `;
+  card.onclick = () => openModal(i);
+}
+
+function replaceSkeletonWithError(i, item, errMsg) {
+  const card = document.getElementById(`card-${i}`);
+  if (!card) return;
+  card.innerHTML = `
+    <div class="acquirer-card-header">
+      <div>
+        <div class="acquirer-rank">Acquirer #${i + 1}</div>
+        <div class="acquirer-name">${item.name}</div>
+      </div>
+    </div>
+    <div class="acquirer-card-body">
+      <div style="background: var(--warning-light); padding: 12px 16px; border-radius: var(--radius-sm); color: var(--warning); font-size: 0.8125rem;">
+        <strong>Error generating rationale</strong><br>${errMsg}
+      </div>
+    </div>
+  `;
+}
+
+function renderScoringTable(results) {
+  const tbody = document.getElementById('scoring-tbody');
+  const maxScore = results[0]?.total || 100;
+  tbody.innerHTML = results.map((r, i) => {
+    const c = r.components;
+    const isTop10 = i < 10;
+    return `<tr class="${isTop10 ? 'highlight' : ''}">
+      <td>${i + 1}</td>
+      <td><strong>${r.name}</strong></td>
+      <td><strong class="tabular">${r.total.toFixed(1)}</strong><span class="score-bar" style="width:${(r.total / maxScore) * 60}px"></span></td>
+      <td class="tabular">${(c.sector * 40).toFixed(1)}</td>
+      <td class="tabular">${(c.size * 25).toFixed(1)}</td>
+      <td class="tabular">${(c.recency * 20).toFixed(1)}</td>
+      <td class="tabular">${(c.close_rate * 10).toFixed(1)}</td>
+      <td class="tabular">${(c.volume * 10).toFixed(1)}</td>
+      <td class="tabular">${r.packet.total_deals}</td>
+      <td>${r.packet.acquirer_type}</td>
+    </tr>`;
+  }).join('');
+}
+
+function toggleScoring() {
+  const toggle = document.getElementById('scoring-toggle');
+  const wrap = document.getElementById('scoring-table-wrap');
+  toggle.classList.toggle('open');
+  wrap.classList.toggle('visible');
+}
+
+// ============================================================
+// MODAL
+// ============================================================
+function openModal(i) {
+  const data = top10Rationales[i];
+  if (!data || data.error) return;
+  const r = data.rationale;
+  const p = data.packet;
+  const conv = r.conviction?.level || data.conviction;
+  const convClass = conv === 'High' ? 'high' : conv === 'Medium' ? 'medium' : 'low';
+  const badgeClass = conv === 'High' ? 'conviction-high' : conv === 'Medium' ? 'conviction-medium' : 'conviction-low';
+
+  const precedentHtml = (r.precedent_activity || '').split(/\\n-\s*|\n-\s*/).filter(s => s.trim()).map(b =>
+    `<li>${escapeHtml(b.trim().replace(/^-\s*/, ''))}</li>`
+  ).join('');
+
+  const riskHtml = (r.risk_flags || '').split(/\\n-\s*|\n-\s*/).filter(s => s.trim()).map(b =>
+    `<li>${escapeHtml(b.trim().replace(/^-\s*/, ''))}</li>`
+  ).join('');
+
+  document.getElementById('modal-content').innerHTML = `
+    <button class="modal-close" onclick="closeModal()">&times;</button>
+    <div class="modal-header">
+      <div class="acquirer-rank">Acquirer #${data.rank}</div>
+      <div class="modal-header-top">
+        <div>
+          <h2>${data.acquirer}</h2>
+          <div class="text-sm text-secondary">${p.acquirer_type} &middot; ${p.total_deals} deals &middot; ${Math.round(p.close_rate * 100)}% close rate &middot; Most recent: ${p.most_recent_deal_year}</div>
+        </div>
+        <span class="conviction-badge ${badgeClass}">${conv}</span>
+      </div>
+    </div>
+    <div class="modal-body">
+      <div class="rationale-section">
+        <div class="rationale-label">Acquirer Overview</div>
+        <div class="rationale-text">${escapeHtml(r.acquirer_overview || '')}</div>
+      </div>
+      <div class="rationale-section">
+        <div class="rationale-label">Strategic Fit Thesis</div>
+        <div class="rationale-text">${escapeHtml(r.strategic_fit_thesis || '')}</div>
+      </div>
+      <div class="rationale-section">
+        <div class="rationale-label">Precedent Activity</div>
+        <ul class="rationale-bullets">${precedentHtml}</ul>
+      </div>
+      <div class="rationale-section">
+        <div class="rationale-label">Valuation Context</div>
+        <div class="rationale-text">${escapeHtml(r.valuation_context || '')}</div>
+      </div>
+      <div class="rationale-section">
+        <div class="rationale-label">Risk Flags</div>
+        <ul class="rationale-bullets risk-bullets">${riskHtml}</ul>
+      </div>
+      <div class="rationale-section">
+        <div class="rationale-label">Conviction</div>
+        <div class="conviction-box ${convClass}">
+          <span class="conviction-badge ${badgeClass}" style="flex-shrink:0">${conv}</span>
+          <div class="rationale-text">${escapeHtml(r.conviction?.rationale || '')}</div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary btn-sm" onclick="printCard(${i})">Print This Rationale</button>
+      <button class="btn btn-primary btn-sm" onclick="closeModal()">Close</button>
+    </div>
+  `;
+  document.getElementById('modal-overlay').classList.add('visible');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('visible');
+  document.body.style.overflow = '';
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+function printCard(i) {
+  // Build a printable version
+  const data = top10Rationales[i];
+  if (!data || data.error) return;
+  const r = data.rationale;
+  const p = data.packet;
+  const conv = r.conviction?.level || data.conviction;
+
+  const precedent = (r.precedent_activity || '').split(/\\n-\s*|\n-\s*/).filter(s => s.trim()).map(b =>
+    `<li>${escapeHtml(b.trim().replace(/^-\s*/, ''))}</li>`
+  ).join('');
+  const risks = (r.risk_flags || '').split(/\\n-\s*|\n-\s*/).filter(s => s.trim()).map(b =>
+    `<li>${escapeHtml(b.trim().replace(/^-\s*/, ''))}</li>`
+  ).join('');
+
+  const printWindow = window.open('', '_blank');
+  printWindow.document.write(`<!DOCTYPE html><html><head><title>${data.acquirer} - Rationale</title>
+<style>
+body { font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', sans-serif; max-width: 700px; margin: 40px auto; color: #0A1628; line-height: 1.7; font-size: 14px; }
+h1 { font-size: 22px; margin-bottom: 4px; }
+.meta { color: #5A6478; font-size: 12px; margin-bottom: 24px; }
+.badge { display: inline-block; padding: 3px 10px; border-radius: 100px; font-size: 11px; font-weight: 700; text-transform: uppercase; }
+.badge-high { background: rgba(184,147,90,0.12); color: #B8935A; }
+.badge-medium { background: rgba(0,44,95,0.06); color: #002C5F; }
+.badge-low { background: rgba(90,100,120,0.06); color: #5A6478; }
+h3 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: #002C5F; margin: 20px 0 6px; }
+ul { padding-left: 20px; }
+li { margin-bottom: 6px; }
+.header-row { display: flex; justify-content: space-between; align-items: flex-start; }
+</style></head><body>
+<div class="header-row"><div><h1>${escapeHtml(data.acquirer)}</h1><div class="meta">${p.acquirer_type} | ${p.total_deals} deals | ${Math.round(p.close_rate*100)}% close rate | Most recent: ${p.most_recent_deal_year}</div></div><span class="badge badge-${conv.toLowerCase()}">${conv}</span></div>
+<h3>Acquirer Overview</h3><p>${escapeHtml(r.acquirer_overview||'')}</p>
+<h3>Strategic Fit Thesis</h3><p>${escapeHtml(r.strategic_fit_thesis||'')}</p>
+<h3>Precedent Activity</h3><ul>${precedent}</ul>
+<h3>Valuation Context</h3><p>${escapeHtml(r.valuation_context||'')}</p>
+<h3>Risk Flags</h3><ul>${risks}</ul>
+<h3>Conviction</h3><p><span class="badge badge-${conv.toLowerCase()}">${conv}</span> ${escapeHtml(r.conviction?.rationale||'')}</p>
+<div style="margin-top:32px;border-top:1px solid #E8EAED;padding-top:12px;font-size:11px;color:#5A6478;">William Blair | Acquirer Identification Engine | Generated ${new Date().toLocaleDateString()}</div>
+</body></html>`);
+  printWindow.document.close();
+  printWindow.print();
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+// ============================================================
+// CHAT
+// ============================================================
+const chatInput = document.getElementById('chat-input');
+chatInput.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) sendChat(); });
+
+async function sendChat() {
+  const q = chatInput.value.trim();
+  if (!q) return;
+  const apiKey = apiKeyInput.value.trim();
+  if (!apiKey) return;
+
+  chatInput.value = '';
+  const thread = document.getElementById('chat-thread');
+  thread.classList.add('has-messages');
+
+  // Add user msg
+  const userMsg = document.createElement('div');
+  userMsg.className = 'chat-msg user';
+  userMsg.textContent = q;
+  thread.appendChild(userMsg);
+  thread.scrollTop = thread.scrollHeight;
+
+  // Build context from current form state
+  const targetSize = parseInt(evSlider.value);
+  const targetSector = document.getElementById('target-sector').value;
+  const targetGeo = document.querySelector('#geo-pills .pill.active')?.dataset.value || 'Regional / multi-state';
+  const chatTargetProfile = { sector: targetSector, size: targetSize, geography: targetGeo };
+  const adjList = Array.from(getAdjacencyForSector(targetSector).adjacent).join(', ');
+
+  const evidenceSummary = top10Rationales.filter(r => r && !r.error).map(r => {
+    const ep = { ...r.packet };
+    delete ep._deals;
+    return { acquirer: r.acquirer, evidence: ep, rationale: r.rationale };
+  });
+
+  chatHistory.push({ role: 'user', content: q });
+
+  const chatSystem = `You are the same senior M&A analyst. You have already produced ${top10Rationales.length} acquirer rationales for the user's target (${targetSector}, ~$${targetSize}M EV). Adjacent sub-sectors for this run: ${adjList}. Answer their follow-up question grounded in the same evidence packets and rationales. Same hard rules apply: cite transaction_ids, no marketing language, numbers over adjectives, no hallucinated facts.`;
+
+  const contextMsg = `TARGET PROFILE: ${targetSector}, ~$${targetSize}M EV, ${targetGeo}
+
+EVIDENCE AND RATIONALES (${evidenceSummary.length} acquirers):
+${JSON.stringify(evidenceSummary)}
+
+USER QUESTION: ${q}`;
+
+  const messages = [
+    ...chatHistory.slice(0, -1).map(m => ({ role: m.role, content: m.content })),
+    { role: 'user', content: contextMsg }
+  ];
+
+  document.getElementById('chat-send').disabled = true;
+
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 2000,
+        temperature: 0.3,
+        system: chatSystem,
+        messages
+      })
+    });
+
+    const data = await resp.json();
+    const text = data.content?.[0]?.text || 'No response received.';
+    chatHistory.push({ role: 'assistant', content: text });
+
+    const aMsg = document.createElement('div');
+    aMsg.className = 'chat-msg assistant';
+    aMsg.textContent = text;
+    thread.appendChild(aMsg);
+  } catch (e) {
+    const eMsg = document.createElement('div');
+    eMsg.className = 'chat-msg assistant';
+    eMsg.textContent = `Error: ${e.message}`;
+    thread.appendChild(eMsg);
+  }
+
+  document.getElementById('chat-send').disabled = false;
+  thread.scrollTop = thread.scrollHeight;
+}
+
+// ============================================================
+// GUIDE MODAL
+// ============================================================
+(function initGuide() {
+  if (!localStorage.getItem('wb_onboarded')) {
+    const overlay = document.getElementById('guide-overlay');
+    overlay.style.display = 'flex';
+  }
+})();
+
+function showGuide() {
+  const overlay = document.getElementById('guide-overlay');
+  overlay.style.display = 'flex';
+  overlay.style.animation = 'fadeScaleIn 300ms ease-out forwards';
+}
+
+function closeGuide() {
+  const overlay = document.getElementById('guide-overlay');
+  overlay.style.animation = 'fadeScaleOut 200ms ease-in forwards';
+  setTimeout(() => { overlay.style.display = 'none'; }, 200);
+  localStorage.setItem('wb_onboarded', 'true');
+}
+
+// Escape key for modals
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    if (document.getElementById('guide-overlay').style.display === 'flex') closeGuide();
+    else if (document.getElementById('interpret-overlay').style.display === 'flex') closeInterpretModal();
+  }
+});
+
+// ============================================================
+// INTERPRET RESULTS MODAL
+// ============================================================
+function showInterpretModal() {
+  const overlay = document.getElementById('interpret-overlay');
+  overlay.style.display = 'flex';
+  overlay.style.animation = 'fadeScaleIn 300ms ease-out forwards';
+}
+function closeInterpretModal() {
+  const overlay = document.getElementById('interpret-overlay');
+  overlay.style.animation = 'fadeScaleOut 200ms ease-in forwards';
+  setTimeout(() => { overlay.style.display = 'none'; }, 200);
+}
+</script>
+</body>
+</html>

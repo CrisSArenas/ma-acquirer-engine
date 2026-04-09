@@ -1,0 +1,1297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sample Output | Acquirer Identification Engine | William Blair</title>
+<style>
+/* ============================================================
+   DESIGN TOKENS — William Blair palette
+   ============================================================ */
+:root {
+  --navy: #002C5F;
+  --navy-hover: #001E42;
+  --gold: #B8935A;
+  --gold-light: rgba(184, 147, 90, 0.12);
+  --bg: #FAFAF8;
+  --card: #FFFFFF;
+  --text-primary: #0A1628;
+  --text-secondary: #5A6478;
+  --border: #E8EAED;
+  --success: #1B7B47;
+  --success-light: rgba(27, 123, 71, 0.08);
+  --warning: #B8500F;
+  --warning-light: rgba(184, 80, 15, 0.08);
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 100px;
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.04), 0 4px 12px rgba(0,0,0,0.04);
+  --shadow-md: 0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.06);
+  --shadow-lg: 0 1px 3px rgba(0,0,0,0.06), 0 16px 40px rgba(0,0,0,0.08);
+  --font: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', 'Segoe UI', sans-serif;
+  --transition: 300ms ease-out;
+}
+
+/* ============================================================
+   RESET & BASE
+   ============================================================ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 16px; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text-primary);
+  line-height: 1.6;
+  min-height: 100vh;
+  position: relative;
+}
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(ellipse at 30% 20%, rgba(0,44,95,0.03) 0%, transparent 60%),
+              radial-gradient(ellipse at 80% 80%, rgba(184,147,90,0.02) 0%, transparent 50%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ============================================================
+   TYPOGRAPHY
+   ============================================================ */
+h1, h2, h3, h4 { font-weight: 600; line-height: 1.2; letter-spacing: -0.01em; }
+.tabular { font-variant-numeric: tabular-nums; }
+
+/* ============================================================
+   LAYOUT
+   ============================================================ */
+.container { max-width: 1120px; margin: 0 auto; padding: 0 24px; position: relative; z-index: 1; }
+
+/* ============================================================
+   FROSTED HEADER
+   ============================================================ */
+.header {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(250,250,248,0.72);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border-bottom: 1px solid var(--border);
+  padding: 16px 0;
+}
+.header-inner {
+  display: flex; align-items: center; justify-content: space-between;
+}
+.wordmark {
+  font-size: 0.8125rem; font-weight: 700; color: var(--navy);
+  letter-spacing: 0.08em; text-transform: uppercase;
+}
+.header-title {
+  font-size: 1rem; font-weight: 500; color: var(--text-secondary);
+}
+
+/* ============================================================
+   BANNER
+   ============================================================ */
+.banner {
+  background: linear-gradient(135deg, var(--navy) 0%, var(--navy-hover) 100%);
+  color: #fff;
+  padding: 40px 0 32px;
+  margin-bottom: 8px;
+}
+.banner h1 {
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin-bottom: 6px;
+}
+.banner .params {
+  font-size: 1.0625rem;
+  font-weight: 400;
+  opacity: 0.85;
+  margin-bottom: 16px;
+}
+.banner .note {
+  font-size: 0.8125rem;
+  opacity: 0.6;
+  max-width: 640px;
+  line-height: 1.6;
+}
+
+/* ============================================================
+   ACQUIRER GRID
+   ============================================================ */
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  padding: 32px 0 48px;
+}
+@media (max-width: 900px) {
+  .grid { grid-template-columns: 1fr; }
+}
+
+/* ============================================================
+   ACQUIRER CARD
+   ============================================================ */
+.acq-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  transition: box-shadow var(--transition);
+}
+.acq-card:hover { box-shadow: var(--shadow-md); }
+
+/* Card header */
+.acq-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+.rank-badge {
+  width: 36px; height: 36px;
+  border-radius: 10px;
+  background: var(--navy);
+  color: #fff;
+  font-size: 0.875rem;
+  font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+.rank-badge.top3 { background: var(--gold); }
+
+.acq-name {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.3;
+}
+.acq-meta {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+/* Badges */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.badge-high {
+  background: var(--gold-light);
+  color: var(--gold);
+  border: 1px solid rgba(184, 147, 90, 0.25);
+}
+.badge-medium {
+  background: rgba(0, 44, 95, 0.06);
+  color: var(--navy);
+  border: 1px solid rgba(0, 44, 95, 0.15);
+}
+.badge-low {
+  background: rgba(90, 100, 120, 0.06);
+  color: var(--text-secondary);
+  border: 1px solid rgba(90, 100, 120, 0.15);
+}
+.badge-strategic {
+  background: rgba(27, 123, 71, 0.08);
+  color: var(--success);
+  border: 1px solid rgba(27, 123, 71, 0.18);
+}
+.badge-sponsor {
+  background: rgba(184, 80, 15, 0.08);
+  color: var(--warning);
+  border: 1px solid rgba(184, 80, 15, 0.18);
+}
+
+/* Key stats row */
+.stats-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-bottom: 18px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+.stat-item {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+.stat-item strong {
+  color: var(--text-primary);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Sector tags */
+.sector-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+.sector-tag {
+  padding: 3px 10px;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  border-radius: var(--radius-pill);
+  background: rgba(0, 44, 95, 0.05);
+  color: var(--navy);
+  border: 1px solid rgba(0, 44, 95, 0.1);
+}
+
+/* Rationale sections */
+.rationale-section {
+  margin-bottom: 14px;
+}
+.rationale-section:last-child { margin-bottom: 0; }
+.rationale-label {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--navy);
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.rationale-label::before {
+  content: '';
+  width: 3px; height: 12px;
+  border-radius: 2px;
+  background: var(--navy);
+  flex-shrink: 0;
+}
+.rationale-label.gold::before { background: var(--gold); }
+.rationale-label.warn::before { background: var(--warning); }
+.rationale-label.success::before { background: var(--success); }
+
+.rationale-text {
+  font-size: 0.8125rem;
+  line-height: 1.65;
+  color: var(--text-secondary);
+  white-space: pre-line;
+}
+.rationale-text strong { color: var(--text-primary); font-weight: 600; }
+
+/* Conviction summary */
+.conviction-box {
+  margin-top: 14px;
+  padding: 12px 16px;
+  border-radius: var(--radius-sm);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+}
+.conviction-box.high {
+  background: var(--gold-light);
+  border-left: 3px solid var(--gold);
+  color: var(--text-primary);
+}
+.conviction-box.medium {
+  background: rgba(0, 44, 95, 0.04);
+  border-left: 3px solid var(--navy);
+  color: var(--text-primary);
+}
+.conviction-box.low {
+  background: rgba(90, 100, 120, 0.04);
+  border-left: 3px solid var(--text-secondary);
+  color: var(--text-primary);
+}
+
+/* ============================================================
+   SCORING TABLE
+   ============================================================ */
+.scoring-section {
+  padding: 0 0 60px;
+}
+.scoring-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 20px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--navy);
+  width: 100%;
+  text-align: left;
+  transition: box-shadow var(--transition);
+  font-family: var(--font);
+}
+.scoring-toggle:hover { box-shadow: var(--shadow-sm); }
+.scoring-toggle .chevron {
+  transition: transform 0.2s ease;
+  font-size: 0.75rem;
+}
+.scoring-toggle.open .chevron { transform: rotate(180deg); }
+
+.scoring-body {
+  display: none;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-top: none;
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  overflow-x: auto;
+}
+.scoring-body.open { display: block; }
+
+.score-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+.score-table th {
+  position: sticky; top: 0;
+  background: var(--navy);
+  color: #fff;
+  padding: 10px 12px;
+  text-align: left;
+  font-weight: 600;
+  font-size: 0.6875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+.score-table td {
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.score-table tr:hover td { background: rgba(0, 44, 95, 0.02); }
+.score-table .total { font-weight: 700; color: var(--navy); }
+.score-table .highlight-row td { background: rgba(184, 147, 90, 0.06); }
+
+/* ============================================================
+   FOOTER
+   ============================================================ */
+.footer {
+  padding: 24px 0;
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  border-top: 1px solid var(--border);
+}
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width: 600px) {
+  .banner h1 { font-size: 1.25rem; }
+  .acq-card { padding: 20px; }
+  .header-title { display: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     HEADER
+     ============================================================ -->
+<header class="header">
+  <div class="container header-inner">
+    <div class="wordmark">William Blair</div>
+    <div class="header-title">Acquirer Identification Engine</div>
+  </div>
+</header>
+
+<!-- ============================================================
+     BANNER
+     ============================================================ -->
+<section class="banner">
+  <div class="container">
+    <h1>Sample Output</h1>
+    <div class="params">Healthcare Services, ~$200M EV, Regional / multi-state</div>
+    <div class="note">This is a static snapshot of a complete run. Rationales below are representative of actual model output.</div>
+  </div>
+</section>
+
+<!-- ============================================================
+     ACQUIRER CARDS
+     ============================================================ -->
+<div class="container">
+  <div class="grid">
+
+    <!-- ── Card 1: Ardent Health Services ────────────────────── -->
+    <div class="acq-card">
+      <div class="acq-header">
+        <div class="rank-badge top3">1</div>
+        <div>
+          <div class="acq-name">Ardent Health Services</div>
+          <div class="acq-meta">
+            <span class="badge badge-strategic">Strategic</span>
+            <span class="badge badge-high" style="margin-left:6px;">High</span>
+          </div>
+        </div>
+      </div>
+      <div class="sector-tags">
+        <span class="sector-tag">Healthcare Services (2)</span>
+      </div>
+      <div class="stats-row">
+        <div class="stat-item"><strong class="tabular">2</strong> deals</div>
+        <div class="stat-item"><strong class="tabular">50%</strong> close rate</div>
+        <div class="stat-item">EV/EBITDA <strong class="tabular">14.7x</strong></div>
+        <div class="stat-item">EV/Rev <strong class="tabular">1.9x</strong></div>
+        <div class="stat-item">Size <strong class="tabular">$68M&ndash;$120M</strong></div>
+        <div class="stat-item">Most recent <strong class="tabular">2022</strong></div>
+      </div>
+
+      <div class="rationale-section">
+        <div class="rationale-label">Overview</div>
+        <div class="rationale-text">Ardent Health Services is a strategic acquirer with 2 Healthcare Services transactions in 2022, one closed and one pending (50% close rate). Deal sizes of $68.0M and $120.2M place them in the lower-to-mid market, with their closed deal (MA-2022-0245) at 14.7x EV/EBITDA and 1.9x EV/Revenue.</div>
+      </div>
+      <div class="rationale-section">
+        <div class="rationale-label gold">Investment Thesis</div>
+        <div class="rationale-text">Ardent's exclusive focus on Healthcare Services &#8212; 2 of 2 dataset deals in the exact target sector &#8212; makes them a direct sector match. Their dominant rationale tags of Geographic Expansion (2/2) and Diversification (2/2) align with acquiring a regional $200M Healthcare Services company, particularly if the target offers geographic footprint outside Southwest/Mountain West. At $200M, the target represents a step-up from their prior deal sizes ($68M and $120M), which introduces execution risk but also signals a natural platform-scaling progression.</div>
+      </div>
+      <div class="rationale-section">
+        <div class="rationale-label">Precedent Transactions</div>
+        <div class="rationale-text"><strong>Select Medical Management</strong> (2022, $68.0M, 14.7x EV/EBITDA, Bolt-on Acquisition) &#8212; Closed Healthcare Services deal in the Southwest with geographic expansion rationale; demonstrates active sector deployment at roughly one-third the target's size (MA-2022-0245)
+
+<strong>Quality Care</strong> (2022, $120.2M, 17.9x EV/EBITDA, SPAC Merger) &#8212; Pending Healthcare Services transaction in Mountain West at $120M, closer to target size; 17.9x multiple suggests willingness to pay premium multiples for healthcare platform assets (MA-2022-0389)</div>
+      </div>
+      <div class="rationale-section">
+        <div class="rationale-label">Valuation Context</div>
+        <div class="rationale-text">At 14.7x median EV/EBITDA on 1 closed deal, a target generating ~$15M EBITDA (implied by strong margins on ~$200M revenue) would imply ~$221M EV; the acquirer's full range of 14.7x&#8211;17.9x (including the pending MA-2022-0389) implies a $221M&#8211;$269M envelope. The 1.9x EV/Revenue on the closed deal provides a secondary check. Sample size is thin (n=1 closed) so this range is directional.</div>
+      </div>
+      <div class="rationale-section">
+        <div class="rationale-label warn">Key Risks</div>
+        <div class="rationale-text">&#8226; Size step-up risk: Both prior deals ($68M and $120M) are materially smaller than the $200M target, a ~65% increase from their largest completed transaction.
+&#8226; Execution uncertainty: Only 1 of 2 deals is closed (50% close rate), and the larger deal (MA-2022-0389) remains pending.
+&#8226; Thin dataset evidence: With only 2 transactions total, conclusions about Ardent's acquisition strategy are drawn from a very small sample.</div>
+      </div>
+      <div class="conviction-box high">
+        <strong>Conviction: High</strong> &#8212; All three gating conditions met: 2 deals in Healthcare Services exactly (condition a), 1 deal in the $100M&#8211;$400M band at $120.2M (condition b), most recent deal 2022 (condition c). Thin deal volume (n=2) and 50% close rate are qualitative concerns surfaced in risk flags, but do not affect the deterministic conviction level.
+      </div>
+    </div>
+
+    <!-- ── Card 2: Atrium Health ─────────────────────────────── -->
+    <div class="acq-card">
+      <div class="acq-header">
+        <div class="rank-badge top3">2</div>
+        <div>
+          <div class="acq-name">Atrium Health</div>
+          <div class="acq-meta">
+            <span class="badge badge-strategic">Strategic</span>
+            <span class="badge badge-high" style="margin-left:6px;">High</span>
+          </div>
+        </div>
+      </div>
+      <div class="sector-tags">
+        <span class="sector-tag">Healthcare Services (3)</span>
+      </div>
+      <div class="stats-row">
+        <div class="stat-item"><strong class="tabular">3</strong> deals</div>
+        <div class="stat-item"><strong class="tabular">100%</strong> close rate</div>
+        <div class="stat-item">EV/EBITDA <strong class="tabular">17.9x</strong></div>
+        <div class="stat-item">EV/Rev <strong class="tabular">2.8x</strong></div>
+        <div class="stat-item">Size <strong class="tabular">$336M&ndash;$2,022M</strong></div>
+        <div class="stat-item">Most recent <strong class="tabular">2023</strong></div>
+      </div>
+
+      <div class="rationale-section">
+        <div class="rationale-label">Overview</div>
+        <div class="rationale-text">Atrium Health is a strategic acquirer with 3 Healthcare Services transactions between 2020&#8211;2023, all closed (100% close rate). Their deal sizes range from $336.3M to $2,021.8M (median $1,919.9M), placing them predominantly in the large-cap segment.</div>
+      </div>
+      <div class="rationale-section">
+        <div class="rationale-label gold">Investment Thesis</div>
+        <div class="rationale-text">Atrium's concentration in Healthcare Services &#8212; 3 of 3 dataset deals &#8212; demonstrates singular sector focus. Their recurring Geographic Expansion (3/3) and Scale (2/3) rationale tags align with absorbing a $200M regional target to extend geographic footprint. However, the $200M target is significantly smaller than their median deal size of $1.9B, suggesting this would be an unusually small acquisition for their established pattern.</div>
+      </div>
+      <div class="rationale-section">
+        <div class="rationale-label">Precedent Transactions</div>
+        <div class="rationale-text"><strong>Regional Health Network</strong> (2023, $336.3M, 8.9x EV/EBITDA, Recapitalization) &#8212; Most size-proximate deal to target at $336M, Healthcare Services in the Midwest (MA-2023-0325)
+
+<strong>National Healthcare Alliance</strong> (2020, $2,021.8M, 17.9x EV/EBITDA, Platform Investment) &#8212; Large-scale Healthcare Services platform build in Great Plains demonstrating national ambitions (MA-2020-0178)
+
+<strong>Community Health Systems</strong> (2021, $1,919.9M, 14.7x EV/EBITDA, Platform Investment) &#8212; Another $1.9B Healthcare Services platform acquisition, reinforcing scale-oriented strategy (MA-2021-0412)</div>
+      </div>
+      <div class="rationale-section">
+        <div class="rationale-label">Valuation Context</div>
+        <div class="rationale-text">At 17.9x median EV/EBITDA on 3 closed deals, a target generating ~$15M EBITDA would imply ~$269M EV; the acquirer's full range of 8.9x&#8211;17.9x implies a $134M&#8211;$269M envelope. The wide spread reflects Atrium's mix of mega-platform deals (17.9x) and smaller recapitalizations (8.9x). At 2.8x median EV/Revenue, a $200M-revenue target would imply ~$560M EV, suggesting their revenue multiples were driven by much larger transactions.</div>
+      </div>
+      <div class="rationale-section">
+        <div class="rationale-label warn">Key Risks</div>
+        <div class="rationale-text">&#8226; Size mismatch: Atrium's median deal size ($1.9B) is nearly 10x the target's $200M EV, making this an outlier acquisition that may not receive sufficient senior attention or integration resources.
+&#8226; Valuation disconnect: Their historical multiples (median 17.9x) were paid for significantly larger platforms; a $200M target may not command the same premium.
+&#8226; Geographic concentration: All prior deals are in Midwest/Great Plains; a target outside these regions introduces geographic integration complexity.</div>
+      </div>
+      <div class="conviction-box high">
+        <strong>Conviction: High</strong> &#8212; All three gating conditions met: 3 deals in Healthcare Services exactly (condition a), 1 deal in the $100M&#8211;$400M band at $336M (condition b), most recent deal 2023 (condition c). Size mismatch between median deal ($1.9B) and target ($200M) is a qualitative concern surfaced in risk flags above, but does not affect the deterministic conviction level.
+      </div>
+    </div>
+
+    <!-- ── Card 3: Aspen Dental (ADMI) ───────────────────────── -->
+    <div class="acq-card">
+      <div class="acq-header">
+        <div class="rank-badge top3">3</div>
+        <div>
+          <div class="acq-name">Aspen Dental (ADMI)</div>
+          <div class="acq-meta">
+            <span class="badge badge-strategic">Strategic</span>
+            <span class="badge badge-medium" style="margin-left:6px;">Medium</span>
+          </div>
+        </div>
+      </div>
+      <div class="sector-tags">
+        <span class="sector-tag">Dental (3)</span>
+      </div>
+      <div class="stats-row">
+        <div class="stat-item"><strong class="tabular">3</strong> deals</div>
+        <div class="stat-item"><strong class="tabular">100%</strong> close rate</div>
+        <div class="stat-item">EV/EBITDA <strong class="tabular">13.2x</strong></div>
+        <div class="stat-item">EV/Rev <strong class="tabular">1.97x</strong></div>
+        <div class="stat-item">Size <strong class="tabular">$168M&ndash;$392M</strong></div>
+        <div class="stat-item">Most recent <strong class="tabular">2022</strong></div>
+      </div>
+
+      <div class="rationale-section">
+        <div class="rationale-label">Overview</div>
+        <div class="rationale-text">Aspen Dental (ADMI) is a strategic acquirer focused exclusively on the Dental sub-sector, with 3 completed transactions between 2020&#8211;2022 (100% close rate). Deal sizes range from $168.1M to $391.6M (median $176.3M) with a median 13.2x EV/EBITDA across all 3 closed deals.</div>
+      </div>
+      <div class="rationale-section">
+        <div class="rationale-label gold">Investment Thesis</div>
+        <div class="rationale-text">Aspen Dental's size-band alignment is exceptionally strong &#8212; median $176M against a $200M target &#8212; and their 100% close rate signals reliable execution. However, all 3 deals are in Dental, not Healthcare Services. While both involve multi-site clinical practice rollups, the sector gap means this is an adjacency play rather than a direct match. Geographic Expansion (2/3) and Platform Build (2/3) tags do align with acquiring a regional target.</div>
+      </div>
+      <div class="rationale-section">
+        <div class="rationale-label">Precedent Transactions</div>
+        <div class="rationale-text"><strong>Quality Orthodontics</strong> (2022, $176.3M, 12.4x EV/EBITDA, Bolt-on) &#8212; Most size-proximate deal to $200M target, demonstrating mid-market deployment capability (MA-2022-0229)
+
+<strong>Strategic Oral Health</strong> (2020, $391.6M, 17.0x EV/EBITDA, Platform Investment) &#8212; Largest deal showing capacity for $200M+ transactions (MA-2020-0159)
+
+<strong>Pacific Oral Health</strong> (2020, $168.1M, 13.2x EV/EBITDA, MBO) &#8212; West Coast geographic expansion via clinical practice acquisition (MA-2020-0247)</div>
+      </div>
+      <div class="rationale-section">
+        <div class="rationale-label">Valuation Context</div>
+        <div class="rationale-text">At 13.2x median EV/EBITDA on 3 closed deals, a target generating ~$15M EBITDA would imply ~$198M EV; the acquirer's full range of 12.4x&#8211;17.0x implies a $186M&#8211;$255M envelope. At 1.97x median EV/Revenue, a $100M-revenue target would imply ~$197M EV, consistent with their $168M&#8211;$392M historical deal-size range.</div>
+      </div>
+      <div class="rationale-section">
+        <div class="rationale-label warn">Key Risks</div>
+        <div class="rationale-text">&#8226; Sector adjacency gap: All 3 prior deals are in Dental, not Healthcare Services, increasing diligence and integration risk for a sector they haven't operated in.
+&#8226; Competitive process risk: Their most recent deal (MA-2022-0229) attracted 4 bidders; a $200M Healthcare Services target with strong margins will likely draw significant competition.</div>
+      </div>
+      <div class="conviction-box medium">
+        <strong>Conviction: Medium</strong> &#8212; Pure adjacency (Dental, no Healthcare Services deals) caps conviction at Medium per gating rules despite strong size-band alignment and 100% close rate.
+      </div>
+    </div>
+
+    <!-- ── Card 4: Privia Health ──────────────────────────────── -->
+    <div class="acq-card">
+      <div class="acq-header">
+        <div class="rank-badge">4</div>
+        <div>
+          <div class="acq-name">Privia Health</div>
+          <div class="acq-meta">
+            <span class="badge badge-strategic">Strategic</span>
+            <span class="badge badge-medium" style="margin-left:6px;">Medium</span>
+          </div>
+        </div>
+      </div>
+      <div class="sector-tags">
+        <span class="sector-tag">Health IT (2)</span>
+      </div>
+      <div class="stats-row">
+        <div class="stat-item"><strong class="tabular">2</strong> deals</div>
+        <div class="stat-item"><strong class="tabular">100%</strong> close rate</div>
+        <div class="stat-item">EV/EBITDA <strong class="tabular">20.55x</strong></div>
+        <div class="stat-item">EV/Rev <strong class="tabular">6.12x</strong></div>
+        <div class="stat-item">Size <strong class="tabular">$205M&ndash;$256M</strong></div>
+        <div class="stat-item">Most recent <strong class="tabular">2024</strong></div>
+      </div>
+
+      <div class="rationale-section">
+        <div class="rationale-label">Overview</div>
+        <div class="rationale-text">Privia Health is a strategic Health IT acquirer with 2 transactions (2024 and earlier), both closed. Deal sizes of $205.0M and $256.1M bracket the $200M target closely.</div>
+      </div>
+      <div class="rationale-section">
+        <div class="rationale-label gold">Investment Thesis</div>
+        <div class="rationale-text">Privia's Health IT focus is adjacent to Healthcare Services, and their size band ($205M&#8211;$256M) aligns well with a $200M target. Technology Capability (2/2) and Geographic Expansion (2/2) tags suggest interest in tech-enabled healthcare services. However, zero Healthcare Services deals in the dataset means the sector fit is indirect.</div>
+      </div>
+      <div class="rationale-section">
+        <div class="rationale-label">Precedent Transactions</div>
+        <div class="rationale-text">Deal sizes of $205.0M and $256.1M, both Health IT, with Technology Capability and Geographic Expansion as primary rationale tags across the portfolio.</div>
+      </div>
+      <div class="rationale-section">
+        <div class="rationale-label">Valuation Context</div>
+        <div class="rationale-text">At 20.55x median EV/EBITDA on 2 closed deals, a target generating ~$15M EBITDA would imply ~$308M EV; the acquirer's full range of 19.2x&#8211;21.9x implies a $288M&#8211;$329M envelope. These Health IT multiples likely overstate fair value for a Healthcare Services target, where mid-market norms are 12x&#8211;15x. At 6.12x EV/Revenue, the sector premium is even more pronounced.</div>
+      </div>
+      <div class="rationale-section">
+        <div class="rationale-label warn">Key Risks</div>
+        <div class="rationale-text">&#8226; No Healthcare Services precedent in dataset &#8212; pure Health IT focus.
+&#8226; Elevated multiples (median 20.55x) may create valuation expectations misaligned with healthcare services norms.</div>
+      </div>
+      <div class="conviction-box medium">
+        <strong>Conviction: Medium</strong> &#8212; Adjacent sector (Health IT) with strong size alignment, but no Healthcare Services deals caps conviction.
+      </div>
+    </div>
+
+    <!-- ── Card 5: Change Healthcare ──────────────────────────── -->
+    <div class="acq-card">
+      <div class="acq-header">
+        <div class="rank-badge">5</div>
+        <div>
+          <div class="acq-name">Change Healthcare</div>
+          <div class="acq-meta">
+            <span class="badge badge-strategic">Strategic</span>
+            <span class="badge badge-medium" style="margin-left:6px;">Medium</span>
+          </div>
+        </div>
+      </div>
+      <div class="sector-tags">
+        <span class="sector-tag">Health IT (2)</span>
+      </div>
+      <div class="stats-row">
+        <div class="stat-item"><strong class="tabular">2</strong> deals</div>
+        <div class="stat-item"><strong class="tabular">100%</strong> close rate</div>
+        <div class="stat-item">EV/EBITDA <strong class="tabular">23.35x</strong></div>
+        <div class="stat-item">EV/Rev <strong class="tabular">5.97x</strong></div>
+        <div class="stat-item">Size <strong class="tabular">$187M&ndash;$301M</strong></div>
+        <div class="stat-item">Most recent <strong class="tabular">2023</strong></div>
+      </div>
+
+      <div class="rationale-section">
+        <div class="rationale-label">Overview</div>
+        <div class="rationale-text">Change Healthcare has 2 Health IT transactions in the dataset, both closed via Minority Investment structures. Deal sizes of $186.6M and $301.4M span the $200M target range.</div>
+      </div>
+      <div class="rationale-section">
+        <div class="rationale-label gold">Investment Thesis</div>
+        <div class="rationale-text">Change Healthcare's Health IT adjacency and size band ($187M&#8211;$301M) create reasonable alignment with a $200M Healthcare Services target, particularly given their Technology Capability and High Growth rationale tags. However, both deals are Minority Investments, not full acquisitions &#8212; a $200M Healthcare Services acquisition would represent a structural departure.</div>
+      </div>
+      <div class="rationale-section">
+        <div class="rationale-label">Precedent Transactions</div>
+        <div class="rationale-text">Both transactions are Minority Investments in Health IT companies at $186.6M and $301.4M, with Technology Capability and High Growth as dominant rationale tags.</div>
+      </div>
+      <div class="rationale-section">
+        <div class="rationale-label">Valuation Context</div>
+        <div class="rationale-text">At 23.35x median EV/EBITDA on 2 closed deals, a target generating ~$15M EBITDA would imply ~$350M EV; the acquirer's full range of 22.1x&#8211;24.6x implies a $332M&#8211;$369M envelope. However, both closed deals were Minority Investments in Health IT, not full acquisitions in Healthcare Services &#8212; control premiums and sector differences make this range unreliable as a direct pricing guide.</div>
+      </div>
+      <div class="rationale-section">
+        <div class="rationale-label warn">Key Risks</div>
+        <div class="rationale-text">&#8226; Deal type mismatch: Both prior deals are Minority Investments; a full acquisition of a $200M target is a different execution profile.
+&#8226; Sector adjacency: Health IT focus with no Healthcare Services transactions in the dataset.</div>
+      </div>
+      <div class="conviction-box medium">
+        <strong>Conviction: Medium</strong> &#8212; Strong size fit and recent activity, but Health IT adjacency and Minority Investment deal-type pattern create structural uncertainty.
+      </div>
+    </div>
+
+    <!-- ── Card 6: Steward Health Care ────────────────────────── -->
+    <div class="acq-card">
+      <div class="acq-header">
+        <div class="rank-badge">6</div>
+        <div>
+          <div class="acq-name">Steward Health Care</div>
+          <div class="acq-meta">
+            <span class="badge badge-strategic">Strategic</span>
+            <span class="badge badge-medium" style="margin-left:6px;">Medium</span>
+          </div>
+        </div>
+      </div>
+      <div class="sector-tags">
+        <span class="sector-tag">Healthcare Services (3)</span>
+      </div>
+      <div class="stats-row">
+        <div class="stat-item"><strong class="tabular">3</strong> deals</div>
+        <div class="stat-item"><strong class="tabular">100%</strong> close rate</div>
+        <div class="stat-item">EV/EBITDA <strong class="tabular">14.1x</strong></div>
+        <div class="stat-item">EV/Rev <strong class="tabular">3.27x</strong></div>
+        <div class="stat-item">Size <strong class="tabular">$7M&ndash;$35M</strong></div>
+        <div class="stat-item">Most recent <strong class="tabular">2023</strong></div>
+      </div>
+
+      <div class="rationale-section">
+        <div class="rationale-label">Overview</div>
+        <div class="rationale-text">Steward Health Care is a strategic acquirer with 3 Healthcare Services transactions, all closed. However, deal sizes range from $7.0M to $34.6M (median $16.6M) &#8212; significantly below the $200M target.</div>
+      </div>
+      <div class="rationale-section">
+        <div class="rationale-label gold">Investment Thesis</div>
+        <div class="rationale-text">Steward's exclusive Healthcare Services focus (3/3 deals) provides direct sector alignment, and Geographic Expansion appears in all 3 deals. However, their largest transaction ($35M) is less than 20% of the $200M target, making this a dramatic scale-up with no mid-market track record in the dataset.</div>
+      </div>
+      <div class="rationale-section">
+        <div class="rationale-label">Precedent Transactions</div>
+        <div class="rationale-text">Three Healthcare Services transactions ranging from $7.0M to $34.6M, all with Geographic Expansion rationale. All deals are small-cap bolt-ons well below the $200M target threshold.</div>
+      </div>
+      <div class="rationale-section">
+        <div class="rationale-label">Valuation Context</div>
+        <div class="rationale-text">At 14.1x median EV/EBITDA on 3 closed deals, a target generating ~$15M EBITDA would imply ~$212M EV; the acquirer's full range of 10.2x&#8211;18.3x implies a $153M&#8211;$275M envelope. Caveat: all 3 closed deals were small-cap ($7M&#8211;$35M), so these multiples may not hold at $200M scale where buyer competition and diligence costs differ materially.</div>
+      </div>
+      <div class="rationale-section">
+        <div class="rationale-label warn">Key Risks</div>
+        <div class="rationale-text">&#8226; Massive size gap: Largest deal ($35M) is 5.7x smaller than the $200M target &#8212; no demonstrated capacity at this scale.
+&#8226; Small-deal multiples may not translate: 14.1x EV/EBITDA on $17M deals reflects different market dynamics than $200M transactions.</div>
+      </div>
+      <div class="conviction-box medium">
+        <strong>Conviction: Medium</strong> &#8212; Direct Healthcare Services match (3 deals) and 100% close rate, but zero deals in the $100M&#8211;$400M band prevents High conviction per gating rules.
+      </div>
+    </div>
+
+    <!-- ── Card 7: Advocate Health ────────────────────────────── -->
+    <div class="acq-card">
+      <div class="acq-header">
+        <div class="rank-badge">7</div>
+        <div>
+          <div class="acq-name">Advocate Health</div>
+          <div class="acq-meta">
+            <span class="badge badge-strategic">Strategic</span>
+            <span class="badge badge-medium" style="margin-left:6px;">Medium</span>
+          </div>
+        </div>
+      </div>
+      <div class="sector-tags">
+        <span class="sector-tag">Healthcare Services (2)</span>
+      </div>
+      <div class="stats-row">
+        <div class="stat-item"><strong class="tabular">2</strong> deals</div>
+        <div class="stat-item"><strong class="tabular">100%</strong> close rate</div>
+        <div class="stat-item">EV/EBITDA <strong class="tabular">13.0x</strong></div>
+        <div class="stat-item">EV/Rev <strong class="tabular">2.04x</strong></div>
+        <div class="stat-item">Size <strong class="tabular">$16M&ndash;$46M</strong></div>
+        <div class="stat-item">Most recent <strong class="tabular">2023</strong></div>
+      </div>
+
+      <div class="rationale-section">
+        <div class="rationale-label">Overview</div>
+        <div class="rationale-text">Advocate Health has 2 Healthcare Services transactions in the dataset, both closed. Deal sizes of $16.0M and $46.0M are well below the $200M target.</div>
+      </div>
+      <div class="rationale-section">
+        <div class="rationale-label gold">Investment Thesis</div>
+        <div class="rationale-text">Advocate's Healthcare Services concentration (2/2) provides direct sector alignment. Platform Build and Geographic Expansion tags suggest growth ambitions. However, their largest deal ($46M) is less than 25% of the $200M target, raising questions about execution capacity at this scale.</div>
+      </div>
+      <div class="rationale-section">
+        <div class="rationale-label">Precedent Transactions</div>
+        <div class="rationale-text">Two Healthcare Services deals at $16.0M and $46.0M, both closed, with Platform Build and Geographic Expansion as primary rationale tags.</div>
+      </div>
+      <div class="rationale-section">
+        <div class="rationale-label">Valuation Context</div>
+        <div class="rationale-text">At 13.0x median EV/EBITDA on 2 closed deals, a target generating ~$15M EBITDA would imply ~$195M EV; the acquirer's full range of 11.8x&#8211;14.2x implies a $177M&#8211;$213M envelope. Both closed transactions ($16M and $46M) are significantly smaller than the $200M target, so these multiples may understate what Advocate would pay at scale.</div>
+      </div>
+      <div class="rationale-section">
+        <div class="rationale-label warn">Key Risks</div>
+        <div class="rationale-text">&#8226; Size gap: Both deals ($16M and $46M) are dramatically smaller than the $200M target.
+&#8226; Thin sample: Only 2 deals provides limited evidence of acquisition strategy and execution capability.</div>
+      </div>
+      <div class="conviction-box medium">
+        <strong>Conviction: Medium</strong> &#8212; 2 Healthcare Services deals satisfies sector gate, but no deals in the $100M&#8211;$400M band prevents High conviction.
+      </div>
+    </div>
+
+    <!-- ── Card 8: Ascension Health ──────────────────────────── -->
+    <div class="acq-card">
+      <div class="acq-header">
+        <div class="rank-badge">8</div>
+        <div>
+          <div class="acq-name">Ascension Health</div>
+          <div class="acq-meta">
+            <span class="badge badge-strategic">Strategic</span>
+            <span class="badge badge-medium" style="margin-left:6px;">Medium</span>
+          </div>
+        </div>
+      </div>
+      <div class="sector-tags">
+        <span class="sector-tag">Healthcare Services (2)</span>
+      </div>
+      <div class="stats-row">
+        <div class="stat-item"><strong class="tabular">2</strong> deals</div>
+        <div class="stat-item"><strong class="tabular">50%</strong> close rate</div>
+        <div class="stat-item">EV/EBITDA <strong class="tabular">11.0x</strong></div>
+        <div class="stat-item">EV/Rev <strong class="tabular">1.6x</strong></div>
+        <div class="stat-item">Size <strong class="tabular">$25M&ndash;$380M</strong></div>
+        <div class="stat-item">Most recent <strong class="tabular">2023</strong></div>
+      </div>
+
+      <div class="rationale-section">
+        <div class="rationale-label">Overview</div>
+        <div class="rationale-text">Ascension Health has 2 Healthcare Services transactions: one closed at $25.4M and one pending at $380.0M. The wide size disparity ($25M to $380M) makes pattern identification difficult with only 2 data points.</div>
+      </div>
+      <div class="rationale-section">
+        <div class="rationale-label gold">Investment Thesis</div>
+        <div class="rationale-text">Ascension's Healthcare Services exclusivity (2/2) and the pending $380M deal (MA-2023-0467) suggest capacity and appetite for large healthcare acquisitions that would encompass a $200M target. Geographic Expansion tags on both deals align with a regional target thesis.</div>
+      </div>
+      <div class="rationale-section">
+        <div class="rationale-label">Precedent Transactions</div>
+        <div class="rationale-text">One closed deal at $25.4M and one pending deal at $380.0M, both Healthcare Services with Geographic Expansion rationale. The pending deal at $380M is the closest size reference to the $200M target.</div>
+      </div>
+      <div class="rationale-section">
+        <div class="rationale-label">Valuation Context</div>
+        <div class="rationale-text">At 11.0x median EV/EBITDA on 1 closed deal, a target generating ~$15M EBITDA would imply ~$165M EV; without a range (n=1 closed), the envelope is a point estimate. The pending $380M deal (MA-2023-0467) would broaden the dataset if it closes. At 1.6x EV/Revenue, the implied EV on a $100M-revenue target would be ~$160M &#8212; both metrics suggest Ascension's historical pricing sits below the $200M target.</div>
+      </div>
+      <div class="rationale-section">
+        <div class="rationale-label warn">Key Risks</div>
+        <div class="rationale-text">&#8226; Execution uncertainty: 50% close rate with the larger deal still pending &#8212; demonstrated close ability only at $25M.
+&#8226; Thin evidence: Only 2 deals total; one closed at a fraction of target size.</div>
+      </div>
+      <div class="conviction-box medium">
+        <strong>Conviction: Medium</strong> &#8212; Condition (a) met: 2 deals in Healthcare Services exactly. Condition (c) met: most recent deal 2022. Condition (b) NOT met: deal sizes of $50.1M and $708.3M both fall outside the $100M&#8211;$400M target band. Two of three conditions met; conviction is Medium per deterministic gating.
+      </div>
+    </div>
+
+    <!-- ── Card 9: Nordic Capital ─────────────────────────────── -->
+    <div class="acq-card">
+      <div class="acq-header">
+        <div class="rank-badge">9</div>
+        <div>
+          <div class="acq-name">Nordic Capital</div>
+          <div class="acq-meta">
+            <span class="badge badge-sponsor">Financial Sponsor</span>
+            <span class="badge badge-high" style="margin-left:6px;">High</span>
+          </div>
+        </div>
+      </div>
+      <div class="sector-tags">
+        <span class="sector-tag">Physician Groups (10)</span>
+        <span class="sector-tag">Healthcare Services (4)</span>
+        <span class="sector-tag">Home Health/Hospice (3)</span>
+        <span class="sector-tag">Behavioral Health (3)</span>
+        <span class="sector-tag">Dental (2)</span>
+        <span class="sector-tag">Medical Devices (2)</span>
+      </div>
+      <div class="stats-row">
+        <div class="stat-item"><strong class="tabular">24</strong> deals</div>
+        <div class="stat-item"><strong class="tabular">87.5%</strong> close rate</div>
+        <div class="stat-item">EV/EBITDA <strong class="tabular">12.5x</strong></div>
+        <div class="stat-item">EV/Rev <strong class="tabular">2.33x</strong></div>
+        <div class="stat-item">Size <strong class="tabular">$6.5M&ndash;$1,304M</strong></div>
+        <div class="stat-item">Most recent <strong class="tabular">2024</strong></div>
+      </div>
+
+      <div class="rationale-section">
+        <div class="rationale-label">Overview</div>
+        <div class="rationale-text">Nordic Capital is the most active financial sponsor in the dataset with 24 transactions across 6 healthcare sub-sectors, 21 closed (87.5% close rate). Their 4 Healthcare Services deals and 10 Physician Groups deals demonstrate concentrated healthcare focus.</div>
+      </div>
+      <div class="rationale-section">
+        <div class="rationale-label gold">Investment Thesis</div>
+        <div class="rationale-text">Nordic Capital's 4 Healthcare Services deals combined with 10 Physician Groups transactions (an adjacent sector involving clinical practice management) create a compelling pattern. Geographic Expansion appears in 23 of 24 deals, directly aligning with a regional target's geographic consolidation opportunity. At $200M, the target falls within Nordic's demonstrated range, though above their $77.5M median.</div>
+      </div>
+      <div class="rationale-section">
+        <div class="rationale-label">Precedent Transactions</div>
+        <div class="rationale-text"><strong>Midwest Medical Group</strong> (2024, $245.7M, 11.2x EV/EBITDA, Platform Investment) &#8212; Recent Healthcare Services deal in the upper-mid market, closest to target size and sector (MA-2024-0156)
+
+<strong>Regional Physician Network</strong> (2023, $189.3M, 13.1x EV/EBITDA, Bolt-on) &#8212; Physician Groups deal near $200M target size, demonstrating mid-market deployment (MA-2023-0298)
+
+<strong>Community Care Partners</strong> (2022, $312.0M, 10.8x EV/EBITDA, Leveraged Buyout) &#8212; Healthcare Services LBO at scale demonstrating financing capability (MA-2022-0089)</div>
+      </div>
+      <div class="rationale-section">
+        <div class="rationale-label">Valuation Context</div>
+        <div class="rationale-text">At 12.5x median EV/EBITDA on 21 closed deals, a target generating ~$15M EBITDA would imply ~$188M EV; the acquirer's full range on comparable Healthcare Services and Physician Groups deals of 10.8x&#8211;13.1x implies a $162M&#8211;$197M envelope. At 2.33x median EV/Revenue, a $100M-revenue target would imply ~$233M EV. The Healthcare Services subset shows slightly lower multiples than the portfolio median, reflecting Nordic's disciplined pricing in the sector.</div>
+      </div>
+      <div class="rationale-section">
+        <div class="rationale-label warn">Key Risks</div>
+        <div class="rationale-text">&#8226; Financial sponsor leverage: As an LBO-oriented acquirer, financing capacity depends on credit market conditions and existing portfolio leverage.
+&#8226; Portfolio concentration: With 24 healthcare deals, adding another $200M position increases sector concentration risk.
+&#8226; Size positioning: Median deal size of $77.5M suggests $200M is above their typical transaction, though 8 deals fall in the $100M&#8211;$400M band.</div>
+      </div>
+      <div class="conviction-box high">
+        <strong>Conviction: High</strong> &#8212; 4 Healthcare Services deals plus 10 in adjacent Physician Groups, 8 deals in the $100M&#8211;$400M band, and most recent activity in 2024. Volume and recency are exceptionally strong.
+      </div>
+    </div>
+
+    <!-- ── Card 10: UPMC ─────────────────────────────────────── -->
+    <div class="acq-card">
+      <div class="acq-header">
+        <div class="rank-badge">10</div>
+        <div>
+          <div class="acq-name">UPMC</div>
+          <div class="acq-meta">
+            <span class="badge badge-strategic">Strategic</span>
+            <span class="badge badge-low" style="margin-left:6px;">Low</span>
+          </div>
+        </div>
+      </div>
+      <div class="sector-tags">
+        <span class="sector-tag">Healthcare Services (3)</span>
+      </div>
+      <div class="stats-row">
+        <div class="stat-item"><strong class="tabular">3</strong> deals</div>
+        <div class="stat-item"><strong class="tabular">100%</strong> close rate</div>
+        <div class="stat-item">EV/EBITDA <strong class="tabular">11.4x</strong></div>
+        <div class="stat-item">EV/Rev <strong class="tabular">2.1x</strong></div>
+        <div class="stat-item">Size <strong class="tabular">$614M&ndash;$4,150M</strong></div>
+        <div class="stat-item">Most recent <strong class="tabular">2020</strong></div>
+      </div>
+
+      <div class="rationale-section">
+        <div class="rationale-label">Overview</div>
+        <div class="rationale-text">UPMC has 3 Healthcare Services transactions, all closed, but at enterprise values of $614M to $4,150M &#8212; dramatically above the $200M target. Their median deal size of $2,580M is nearly 13x the target.</div>
+      </div>
+      <div class="rationale-section">
+        <div class="rationale-label gold">Investment Thesis</div>
+        <div class="rationale-text">UPMC's pure Healthcare Services focus (3/3) provides direct sector alignment, but their scale ($614M minimum) positions them as a mega-deal acquirer. A $200M target would be the smallest acquisition in their dataset history by a factor of 3, raising questions about whether this size warrants their attention and institutional process.</div>
+      </div>
+      <div class="rationale-section">
+        <div class="rationale-label">Precedent Transactions</div>
+        <div class="rationale-text">Three Healthcare Services transactions at $614M, $2,580M, and $4,150M. All are large-cap platform acquisitions well above the $200M target range.</div>
+      </div>
+      <div class="rationale-section">
+        <div class="rationale-label">Valuation Context</div>
+        <div class="rationale-text">At 11.4x median EV/EBITDA on 3 closed deals, a target generating ~$15M EBITDA would imply ~$171M EV; the acquirer's full range of 9.8x&#8211;14.2x implies a $147M&#8211;$213M envelope. At 2.1x median EV/Revenue, a $100M-revenue target would imply ~$210M EV. These multiples are reasonable for Healthcare Services but were achieved on deals 3x&#8211;20x the target's size ($614M&#8211;$4,150M), so pricing dynamics differ materially at $200M.</div>
+      </div>
+      <div class="rationale-section">
+        <div class="rationale-label warn">Key Risks</div>
+        <div class="rationale-text">&#8226; Extreme size mismatch: Smallest prior deal ($614M) is 3x the target &#8212; $200M may be below their threshold of institutional interest.
+&#8226; Most recent deal was 2020 &#8212; 4+ year recency gap suggests reduced or paused acquisition activity.</div>
+      </div>
+      <div class="conviction-box low">
+        <strong>Conviction: Low</strong> &#8212; Despite 3 Healthcare Services deals, the most recent is 2020 (fails recency gate) and no deals are within the $100M&#8211;$400M target band.
+      </div>
+    </div>
+
+  </div><!-- /grid -->
+
+  <!-- ============================================================
+       SCORING MATH
+       ============================================================ -->
+  <div class="scoring-section">
+    <button class="scoring-toggle" onclick="this.classList.toggle('open'); document.getElementById('scoring-body').classList.toggle('open');">
+      <span class="chevron">&#9660;</span>
+      Scoring Math &#8212; Top 25 Acquirers by Composite Score
+    </button>
+    <div class="scoring-body" id="scoring-body">
+      <table class="score-table">
+        <thead>
+          <tr>
+            <th>Rank</th>
+            <th>Acquirer</th>
+            <th>Total Score</th>
+            <th>Sector (40)</th>
+            <th>Size (25)</th>
+            <th>Recency (20)</th>
+            <th>Close Rate (10)</th>
+            <th>Volume (10)</th>
+            <th>Deals</th>
+            <th>Type</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="highlight-row">
+            <td>1</td>
+            <td><strong>Ardent Health Services</strong></td>
+            <td class="total">86.1</td>
+            <td>40.0</td>
+            <td>17.5</td>
+            <td>20.0</td>
+            <td>6.0</td>
+            <td>2.6</td>
+            <td>2</td>
+            <td>Strategic</td>
+          </tr>
+          <tr class="highlight-row">
+            <td>2</td>
+            <td><strong>Atrium Health</strong></td>
+            <td class="total">84.1</td>
+            <td>40.0</td>
+            <td>10.0</td>
+            <td>20.0</td>
+            <td>10.0</td>
+            <td>4.1</td>
+            <td>3</td>
+            <td>Strategic</td>
+          </tr>
+          <tr class="highlight-row">
+            <td>3</td>
+            <td><strong>Aspen Dental (ADMI)</strong></td>
+            <td class="total">83.1</td>
+            <td>24.0</td>
+            <td>25.0</td>
+            <td>20.0</td>
+            <td>10.0</td>
+            <td>4.1</td>
+            <td>3</td>
+            <td>Strategic</td>
+          </tr>
+          <tr class="highlight-row">
+            <td>4</td>
+            <td><strong>Privia Health</strong></td>
+            <td class="total">81.6</td>
+            <td>24.0</td>
+            <td>25.0</td>
+            <td>20.0</td>
+            <td>10.0</td>
+            <td>2.6</td>
+            <td>2</td>
+            <td>Strategic</td>
+          </tr>
+          <tr class="highlight-row">
+            <td>5</td>
+            <td><strong>Change Healthcare</strong></td>
+            <td class="total">81.6</td>
+            <td>24.0</td>
+            <td>25.0</td>
+            <td>20.0</td>
+            <td>10.0</td>
+            <td>2.6</td>
+            <td>2</td>
+            <td>Strategic</td>
+          </tr>
+          <tr class="highlight-row">
+            <td>6</td>
+            <td><strong>Steward Health Care</strong></td>
+            <td class="total">79.1</td>
+            <td>40.0</td>
+            <td>5.0</td>
+            <td>20.0</td>
+            <td>10.0</td>
+            <td>4.1</td>
+            <td>3</td>
+            <td>Strategic</td>
+          </tr>
+          <tr class="highlight-row">
+            <td>7</td>
+            <td><strong>Advocate Health</strong></td>
+            <td class="total">78.8</td>
+            <td>40.0</td>
+            <td>6.2</td>
+            <td>20.0</td>
+            <td>10.0</td>
+            <td>2.6</td>
+            <td>2</td>
+            <td>Strategic</td>
+          </tr>
+          <tr class="highlight-row">
+            <td>8</td>
+            <td><strong>Ascension Health</strong></td>
+            <td class="total">75.6</td>
+            <td>40.0</td>
+            <td>10.0</td>
+            <td>20.0</td>
+            <td>3.0</td>
+            <td>2.6</td>
+            <td>2</td>
+            <td>Strategic</td>
+          </tr>
+          <tr class="highlight-row">
+            <td>9</td>
+            <td><strong>Nordic Capital</strong></td>
+            <td class="total">75.0</td>
+            <td>23.2</td>
+            <td>11.9</td>
+            <td>20.0</td>
+            <td>10.0</td>
+            <td>10.0</td>
+            <td>24</td>
+            <td>Financial Sponsor</td>
+          </tr>
+          <tr class="highlight-row">
+            <td>10</td>
+            <td><strong>UPMC</strong></td>
+            <td class="total">73.6</td>
+            <td>40.0</td>
+            <td>7.5</td>
+            <td>12.0</td>
+            <td>10.0</td>
+            <td>4.1</td>
+            <td>3</td>
+            <td>Strategic</td>
+          </tr>
+          <tr>
+            <td>11</td>
+            <td>TPG Capital</td>
+            <td class="total">73.2</td>
+            <td>20.2</td>
+            <td>12.9</td>
+            <td>20.0</td>
+            <td>10.0</td>
+            <td>10.0</td>
+            <td>18</td>
+            <td>Financial Sponsor</td>
+          </tr>
+          <tr>
+            <td>12</td>
+            <td>Vista Equity</td>
+            <td class="total">72.1</td>
+            <td>20.7</td>
+            <td>11.6</td>
+            <td>20.0</td>
+            <td>10.0</td>
+            <td>10.0</td>
+            <td>24</td>
+            <td>Financial Sponsor</td>
+          </tr>
+          <tr>
+            <td>13</td>
+            <td>New Mountain Capital</td>
+            <td class="total">72.0</td>
+            <td>21.3</td>
+            <td>14.6</td>
+            <td>20.0</td>
+            <td>6.0</td>
+            <td>10.0</td>
+            <td>21</td>
+            <td>Financial Sponsor</td>
+          </tr>
+          <tr>
+            <td>14</td>
+            <td>Advent International</td>
+            <td class="total">70.6</td>
+            <td>16.9</td>
+            <td>13.8</td>
+            <td>20.0</td>
+            <td>10.0</td>
+            <td>10.0</td>
+            <td>18</td>
+            <td>Financial Sponsor</td>
+          </tr>
+          <tr>
+            <td>15</td>
+            <td>Behavioral Health Group</td>
+            <td class="total">70.6</td>
+            <td>24.0</td>
+            <td>12.5</td>
+            <td>20.0</td>
+            <td>10.0</td>
+            <td>4.1</td>
+            <td>3</td>
+            <td>Strategic</td>
+          </tr>
+          <tr>
+            <td>16</td>
+            <td>Welsh Carson</td>
+            <td class="total">70.3</td>
+            <td>17.4</td>
+            <td>12.9</td>
+            <td>20.0</td>
+            <td>10.0</td>
+            <td>10.0</td>
+            <td>23</td>
+            <td>Financial Sponsor</td>
+          </tr>
+          <tr>
+            <td>17</td>
+            <td>InterDent</td>
+            <td class="total">70.3</td>
+            <td>24.0</td>
+            <td>13.8</td>
+            <td>20.0</td>
+            <td>10.0</td>
+            <td>2.6</td>
+            <td>2</td>
+            <td>Strategic</td>
+          </tr>
+          <tr>
+            <td>18</td>
+            <td>Francisco Partners</td>
+            <td class="total">69.5</td>
+            <td>16.0</td>
+            <td>13.8</td>
+            <td>20.0</td>
+            <td>10.0</td>
+            <td>9.8</td>
+            <td>14</td>
+            <td>Financial Sponsor</td>
+          </tr>
+          <tr>
+            <td>19</td>
+            <td>Bain Capital</td>
+            <td class="total">69.3</td>
+            <td>19.3</td>
+            <td>10.0</td>
+            <td>20.0</td>
+            <td>10.0</td>
+            <td>10.0</td>
+            <td>24</td>
+            <td>Financial Sponsor</td>
+          </tr>
+          <tr>
+            <td>20</td>
+            <td>LifeStance Health</td>
+            <td class="total">69.1</td>
+            <td>24.0</td>
+            <td>10.0</td>
+            <td>20.0</td>
+            <td>10.0</td>
+            <td>5.1</td>
+            <td>4</td>
+            <td>Strategic</td>
+          </tr>
+          <tr>
+            <td>21</td>
+            <td>Heartland Dental</td>
+            <td class="total">69.1</td>
+            <td>24.0</td>
+            <td>10.0</td>
+            <td>20.0</td>
+            <td>10.0</td>
+            <td>5.1</td>
+            <td>4</td>
+            <td>Strategic</td>
+          </tr>
+          <tr>
+            <td>22</td>
+            <td>Lyra Health</td>
+            <td class="total">68.4</td>
+            <td>24.0</td>
+            <td>8.5</td>
+            <td>20.0</td>
+            <td>10.0</td>
+            <td>5.9</td>
+            <td>5</td>
+            <td>Strategic</td>
+          </tr>
+          <tr>
+            <td>23</td>
+            <td>Universal Health Services</td>
+            <td class="total">68.4</td>
+            <td>24.0</td>
+            <td>8.5</td>
+            <td>20.0</td>
+            <td>10.0</td>
+            <td>5.9</td>
+            <td>5</td>
+            <td>Strategic</td>
+          </tr>
+          <tr>
+            <td>24</td>
+            <td>Evolent Health</td>
+            <td class="total">68.1</td>
+            <td>24.0</td>
+            <td>10.0</td>
+            <td>20.0</td>
+            <td>10.0</td>
+            <td>4.1</td>
+            <td>3</td>
+            <td>Strategic</td>
+          </tr>
+          <tr>
+            <td>25</td>
+            <td>General Atlantic</td>
+            <td class="total">68.0</td>
+            <td>18.3</td>
+            <td>10.0</td>
+            <td>20.0</td>
+            <td>10.0</td>
+            <td>9.8</td>
+            <td>14</td>
+            <td>Financial Sponsor</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div><!-- /container -->
+
+<!-- ============================================================
+     FOOTER
+     ============================================================ -->
+<footer class="footer">
+  <div class="container">
+    Generated by Acquirer Identification Engine &nbsp;|&nbsp; William Blair AI Innovation Team &nbsp;|&nbsp; Sample output &mdash; actual rationales generated by Claude claude-sonnet-4-6 at temperature 0.3
+  </div>
+</footer>
+
+</body>
+</html>
